@@ -1,0 +1,182 @@
+const $=id=>document.getElementById(id)
+let g,sel,target,ask,busy,msg,answer,arrow
+const speeds=[1,0.5,2]
+let rate=1
+function cycleSpeed(){
+ rate=speeds[(speeds.indexOf(rate)+1)%speeds.length]
+ $('speed').textContent=rate+'×'
+}
+function eventDelay(event,turn){
+ const action=event.card!==undefined||event.from!==undefined||event.msg.includes('发动')
+ const duration=turn?(action?2200:1600):(action?900:1100)
+ return duration/rate
+}
+const hearts=p=>'<em>'+'♥'.repeat(Math.max(0,p.hp))+'<i>'+'♥'.repeat(p.max-Math.max(0,p.hp))+'</i></em>'
+const portrait=p=>'<span class="portrait" '+(p.id?'':'onclick="inspect(0)"')+' style="background-image:url(assets/'+p.img+'.jpg)"></span>'
+const btn=(title,action,red=false,disabled=false)=>'<button class="'+(red?'red':'')+'" onclick="'+action+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
+function show(html){$('modal').querySelector('article').innerHTML=html;$('modal').showModal()}
+function info(){show('<h2>战报 · 第 '+g.round+' 轮</h2>'+g.log.slice().reverse().join('<br>'))}
+let identity=true
+function setMode(on){
+ identity=on
+ $('modes').innerHTML=btn('身份模式','setMode(true)',on)+' '+btn('五人混战','setMode(false)',!on)
+ $('modeHint').textContent=on?'随机三选一 · 选将后揭晓你的身份':'随机三选一 · 独自存活获胜'
+}
+function mission(){
+ show('<h2>你的身份 · '+g.me.role+'</h2><p class="gold">'+goals[g.me.role]+'</p><p>寨主体力上限和起始体力各加1。<br>公开寨主　'+g.leader.name+'　｜　其余身份在出局后公开。</p><p>寨主、义士、暗探各一名，反贼两名。濒死时先自动自救，再由其他人选择是否用金疮药救援。</p>'+Object.entries(goals).map(([r,t])=>'<p><span class="gold">'+r+'</span>　'+t+'</p>').join('')+btn('返回牌桌','modal.close()',true))
+}
+function results(){
+ const title=g.identity?(g.winner==='平局'?'平局':g.winner+'阵营获胜 · '+(g.won?'你赢了':'你落败了')):(g.won?'梁山扬名 · 你赢了':g.me.name+'落败 · 本局结束')
+ const reveal=g.identity?g.ps.map(p=>'<p><span class="gold">'+p.role+'</span>　'+p.name+(p.id?'':'（你）')+'　'+(p.hp?'存活':'出局')+'</p>').join(''):''
+ show('<h2>'+title+'</h2><p>第 '+g.round+' 轮　剩余 '+g.alive.length+' 人</p>'+reveal+g.log.slice(-5).join('<br>')+'<p>'+btn('再战一局','init()',true)+'</p>')
+}
+function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.3　·　23 种牌　·　112 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花。武器、防具、坐骑各装备一件，新装备会替换同类旧装备。坐骑只缩短你到别人的距离。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
+function gallery(){
+ const list=[5,6,7,8,9,10,25,26,27,28,29,30,31,32,11,12,33,34,35,13,36,37,38]
+ show('<h2>卡牌图鉴 · 23 种</h2><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="assets/'+k+'.jpg" alt="'+names[k]+'">'+names[k]+'</button>').join('')+'</div>')
+}
+function zoomCard(k){
+ show('<div class="zoom"><img src="assets/'+k+'.jpg" alt="'+names[k]+'"><p>'+rules[k]+'</p>'+btn('返回图鉴','gallery()')+'</div>')
+}
+function restart(){show('<h2>重新开局？</h2><p>当前对局将结束。</p>'+btn('重新开局','init()',true)+' '+btn('继续对战','modal.close()'))}
+let draft,picked
+function init(){
+ stopSound('voice');stopSound('fx');$('stage').innerHTML='' 
+ $('modal').close();g=null;ask=null;answer=null;arrow=null;target=sel=null;busy=false;msg=''
+ $('choices').hidden=true;$('draft').hidden=false;$('board').hidden=true
+ setMode(identity);draft=heroPool().slice(0,3);pickHero(draft[0])
+}
+function pickHero(i){
+ picked=i
+ $('candidates').innerHTML=draft.map(h=>'<button class="candidate" aria-pressed="'+(i===h)+'" onclick="previewHero('+h+')"><img src="assets/'+heroes[h].img+'.jpg" alt="'+heroes[h].name+'"><span>'+heroes[h].name+'　'+(i===h?'◆':'◇')+'</span></button>').join('')
+ let p=heroes[i]
+ $('details').innerHTML='<h2>'+p.name+'　'+hearts({max:p.max,hp:p.max})+'</h2>'+p.skills.map(s=>'<p><span class="gold">'+s.split(' ')[0]+'</span>　'+s.split(' ')[1]+'</p>').join('')+ '<div class="quote">「'+quotes[i]+'」</div>'+btn('选择'+p.name+' · 开战','startGame()',true)
+}
+function startGame(){
+ if(g)return
+ unlock();sound("drum");sound("v"+picked,true)
+ g=new Match([picked,...heroPool().filter(i=>i!==picked).slice(0,4)],identity?shuffle(roles.slice()):null)
+ $('draft').hidden=true;$('board').hidden=false
+ $('mission').hidden=!identity
+ if(identity){
+  g.log.push('寨主 · '+g.leader.name+'　你的身份 · '+g.me.role)
+  $('mission').textContent='你的身份 · '+g.me.role+'　›'
+ }
+ g.log.push('第 1 轮 · '+g.me.name+'先手');render();if(identity)mission()
+}
+function card(){return typeof sel==='string'?sel:g.me.hand[sel]}
+function needs(){return g.needs(card())}
+function inspect(id){
+ let p=g.ps[id]
+ show('<div style="width:30%;aspect-ratio:1;float:left;margin-right:4%;background:url(assets/'+p.img+'.jpg) center 10%/140%;border:2px solid #dba95f"></div><h2>'+p.name+'　'+hearts(p)+'</h2>'+(g.identity?'身份 · '+g.visibleRole(p)+'<p></p>':'')+'本局技能 · '+p.skills.join('<br>')+'<p>义气 '+p.qi+(p.h===0?'　隐忍 '+p.marks:'')+(p.trap.length?'　陷害待揭':'')+(p.noSlash||p===g.actor&&g.silenced?'　禁斩':'')+(p.ban||p===g.actor&&g.banned?'　封禁':'')+'</p>'+ '<p>'+btn('试听台词',"sound('v"+p.h+"',true,true)")+'　'+quotes[p.h]+'</p>'+'<p>手牌 '+p.hand.length+'　'+(p.hp?'距离 '+g.distance(g.me,p):'已出局')+'</p>'+['weapon','armor','mount'].map(slot=>'<p class="equipDetail">'+(slot==='weapon'?'武器':slot==='armor'?'防具':'坐骑')+'　'+(p[slot]?names[p[slot]]+' · '+rules[p[slot]]:'无')+'</p>').join(''))
+}
+function choose(i){
+ if(busy||g.over)return
+ sound('card');target=null;sel=sel===i?null:i;msg='';render()
+}
+function aim(id){
+ if(busy||sel===null||!needs())return inspect(id)
+ if(!g.targets(card()).includes(g.ps[id])){target=null;msg='该目标不符合条件';render();return}
+ target=id;msg='';render()
+}
+function cancel(){sel=null;target=null;msg='';render()}
+function submit(){
+ if(busy||sel===null||g.invalid(card())||(needs()&&target===null))return
+ run(g.play(sel,g.ps[target]))
+}
+function trace(){
+ if(!g)return
+ let pair=arrow||(!busy&&target!==null?[0,target]:null)
+ let path=$('arc');path.removeAttribute('d')
+ if(!pair)return
+ let a=$(pair[0]?'p'+pair[0]:'hero'),b=$(pair[1]?'p'+pair[1]:'hero')
+ if(!busy)a=document.querySelector('.chosen')||a
+ let r=document.querySelector('main').getBoundingClientRect()
+ function center(el,ratio){let q=el.getBoundingClientRect();return [q.left-r.left+q.width*.5,q.top-r.top+q.height*ratio]}
+ let [x,y]=center(a,!busy?.05:.5),[u,v]=center(b,.5)
+ path.setAttribute('d','M'+x+' '+y+' Q'+((x+u)/2)+' '+((y+v)/2-r.height*.14)+' '+u+' '+v)
+}
+function fireResult(q){
+ if(q.h===12&&q.used.block!==g.round&&q.hand.length)return '可能被擅权抵消'
+ const slot=g.fireSlot(q)
+ return slot?'弃'+names[q[slot]]:'基础伤害 1 点'
+}
+function seat(q){
+ const state=q===g.dying?'target':!q.hp?'dead':target===q.id||arrow?.[1]===q.id?'target':g.actor===q?'active':''
+ const preview=q.hp&&!busy&&[10,31].includes(card())
+ const gear=[q.weapon,q.armor,q.mount].filter(Boolean).map(k=>'<span>'+names[k]+'</span>').join('')
+ const detail=q.hp?'<button class="loadout" aria-label="查看'+q.name+'的装备" onclick="inspect('+q.id+')">'+(gear||'<span class="empty">无装备</span>')+'</button>':''
+ const outcome=preview?'<span class="outcome '+(g.fireSlot(q)?'strip':'damage')+'">'+(card()===31?(equipment(q).length?'可夺取装备':'无装备'):fireResult(q))+'</span>':''
+ return '<div class="position pos'+((g.order.indexOf(q)-g.order.indexOf(g.me)+5)%5)+'"><button id="p'+q.id+'" onclick="aim('+q.id+')" class="seat '+state+'">'+portrait(q)+(g.identity?'<span class="role '+(q===g.leader?'chief':'')+'">'+g.visibleRole(q)+'</span>':'')+'<span class="count">▥ '+q.hand.length+(q.trap.length?' · 陷':'')+(q.ban?' · 禁':'')+(q.noSlash?' · 封斩':'')+'</span>'+outcome+'<strong>'+q.name+(q===g.dying?'待救援':q.hp?hearts(q):'出局')+'</strong></button>'+detail+'</div>'
+}
+function explain(k){
+ if(typeof k==='string')return g.me.skills.find(x=>x.startsWith(k+' '))+(k==='燃志'&&g.me.hp===1?' 仅剩1点体力，若无药将出局。':'')
+ if(k===6&&!busy)return '斩 · 范围 '+g.range+'，基础伤害 '+g.power+' 点，本回合剩余 '+g.slashes+' 次。可被避抵消。'
+ return names[k]+' · '+rules[k]
+}
+function render(){
+ let p=g.me,c=card()
+ $('phase').textContent='第 '+g.round+' 轮 · '+(ask?'响应阶段':g.turn?g.actor.name+' 行动':'出牌阶段')
+ $('seats').innerHTML=g.ps.slice(1).map(seat).join('')
+ const skills=p.skills.map(r=>{
+  const s=r.split(' ')[0]
+  return activeSkills.includes(s)?btn((sel===s?'◆':'')+s,"choose('"+s+"')",!g.invalid(s)&&!busy):btn(s,'inspect(0)')
+ }).join(' ')
+ $('hero').innerHTML=portrait(p)+'<strong onclick="inspect(0)">'+p.name+'</strong>'+hearts(p)+'<div class="gold">义气 '+p.qi+(p.h===0?' · 隐忍 '+p.marks:'')+'</div><div>'+skills+'</div>'+btn((p.weapon?names[p.weapon]:'徒手')+(p.armor?' · 甲':'')+(p.mount?' · 骑':''),'inspect(0)')
+ let n=p.hand.length
+ $('hand').style.setProperty('--offset',n>5?'min(0px,calc('+50/(n-1)+'vw - '+n/(n-1)+' * var(--w)))':'0px')
+ $('hand').innerHTML=p.hand.map((k,i)=>'<button class="card '+(sel===i?'chosen':'')+'" onclick="choose('+i+')" title="'+rules[k]+'"><img draggable="false" src="assets/'+k+'.jpg" alt="'+names[k]+'"></button>').join('')
+ let actions='',notice=msg,description=''
+ $('choices').hidden=!ask
+ if(ask){
+  const opts=ask.items.map((v,i)=>typeof v==='number'?'<button class="response" onclick="reply('+i+')"><img src="assets/'+v+'.jpg" alt="'+names[v]+'"><span>'+names[v]+'</span></button>':btn(v,'reply('+i+')')).join('')
+  $('choices').innerHTML='<div><h2>'+ask.ask+'</h2><section>'+opts+'</section>'+(ask.optional?btn('放弃','reply(-1)'):'')+'</div>'
+  notice='';actions='等待选择'
+ }else if(busy)actions=g.over?btn('查看结算','results()'):!p.hp?'已出局 · 观战中':g.actor.name+' · 结算中'
+ else if(sel!==null){
+  let invalid=g.invalid(c)
+  description=explain(c)
+  notice=msg||invalid||(c===10&&target!==null?g.ps[target].name+' · '+fireResult(g.ps[target]):'')
+  actions=(target!==null?'目标 · '+g.ps[target].name:needs()?'请选择对手':names[c]||c)+btn(typeof c==='string'?'发动':'出牌','submit()',true,!!invalid||needs()&&target===null)+btn('取消','cancel()')
+ }else actions=(g.wine?'烈酒 · 伤害 +1':g.silenced?'本回合禁斩':g.banned?'计策已封禁':'请选择手牌')+btn('结束回合','endTurn()',true)
+ $('actions').innerHTML=actions;$('notice').innerHTML=description+(notice?'<span>'+notice+'</span>':'')
+ trace()
+}
+function reply(i){if(answer){let resolve=answer;answer=null;resolve(i)}}
+function endTurn(){if(!busy)run(g.next())}
+async function run(gen){
+ let match=g,context='';busy=true;target=null;sel=null;msg=''
+ while(true){
+  let input
+  while(true){
+   let step=gen.next(input);input=undefined
+   if(step.done)break
+   let e=step.value
+   if(e.ask){
+    ask=e;sel=null;arrow=null
+    input=await new Promise(resolve=>{answer=resolve;render()})
+    if(match!==g)return
+    ask=null;sel=null;answer=null;$('choices').hidden=true
+   }else{
+    if(e.from!==undefined||e.msg.includes('的回合')||e.msg.startsWith('夜尽'))context=e.msg
+    g.log.push(e.msg)
+    const detail=e.card!==undefined?rules[e.card]:''
+    msg=(context&&context!==e.msg?'<div class="prior">'+context+'</div>':'')+e.msg+(detail?'<div class="effect">'+detail+'</div>':'')
+    arrow=e.to!==undefined?[e.from,e.to]:null
+    render()
+    stageEvent(e)
+    do{await new Promise(r=>setTimeout(r,eventDelay(e,match.turn)));if(match!==g)return}while($('modal').open||document.hidden)
+    arrow=null;$('hero').classList.remove('hit')
+   }
+  }
+  if(g.over){
+   render();sound(g.won?'jade':'drum');results();return
+  }
+  context=''
+  if(!g.actor.hp){gen=g.next();continue}
+  if(!g.turn){busy=false;msg='';render();return}
+  let move=g.ai();gen=move?g.play(...move):g.next()
+ }
+}
+window.addEventListener('resize',trace)
+init()

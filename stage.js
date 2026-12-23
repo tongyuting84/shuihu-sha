@@ -1,0 +1,99 @@
+const quotes=["风雪再大，也挡不住我！","看不得这等事！","你敢喝吗？","风来，雨至！","由本官做主。","皆是兄弟！","好酒！再来一碗！","吃俺铁牛一斧！","正合我意。","想抓我？还早呢！","双刀在手，谁敢当先！","有钱，万事好商量。","老夫自有安排。","弟兄们，随我破阵！","我说了算！"]
+const preferences={voice:true,fx:true,motion:true}
+try{Object.assign(preferences,JSON.parse(localStorage.getItem('liangshan-av')||'{}'))}catch{}
+const channels={}
+let mixer
+function unlock(){
+ if(typeof window.AudioContext!=='function')return
+ try{
+  mixer??=new AudioContext()
+  if(mixer.state==='suspended')mixer.resume().catch(()=>{})
+ }catch{}
+}
+const buffers=new Map()
+function stopSound(key){
+ let ch=channels[key]
+ if(ch){ch.cancelled=true;ch.node?.stop();delete channels[key]}
+}
+async function sound(file,voice=false,preview=false){
+ const key=voice?'voice':'fx'
+ if(!preferences[key]||!mixer||document.hidden)return
+ if(voice&&!preview&&channels.voice)return
+ stopSound(key)
+ const ch=channels[key]={}
+ try{
+  if(!buffers.has(file)){
+   const url=typeof clips!=='undefined'?clips[file]:'audio/'+file+'.wav'
+   const data=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
+   buffers.set(file,mixer.decodeAudioData(data))
+  }
+  const buf=await buffers.get(file)
+  if(ch.cancelled)return
+  const src=ch.node=mixer.createBufferSource()
+  src.buffer=buf
+  const gain=mixer.createGain()
+  gain.gain.value=voice?.86:.42
+  src.connect(gain).connect(mixer.destination)
+  src.onended=()=>{if(channels[key]===ch)delete channels[key]}
+  src.start()
+ }catch{buffers.delete(file);if(channels[key]===ch)delete channels[key]}
+}
+function toggleSetting(k){
+ unlock()
+ preferences[k]=!preferences[k]
+ if(k!=='motion'&&!preferences[k])stopSound(k)
+ if(k==='fx')sound('steel')
+ if(k==='voice')sound('v'+(g?.me.h??picked),true,true)
+ try{localStorage.setItem('liangshan-av',JSON.stringify(preferences))}catch{}
+ settings()
+}
+function settings(){
+ show('<h2>声音与动画</h2>'+Object.entries({fx:'对战音效',voice:'人物语音',motion:'战斗动画'}).map(([k,title])=>'<p>'+btn(title+'　'+(preferences[k]?'开':'关'),"toggleSetting('"+k+"')",preferences[k])+'</p>').join('')+'<p>技能触发时播放台词，每人每轮最多一次。</p>')
+}
+function previewHero(h){
+ unlock();pickHero(h);sound('v'+h,true,true)
+}
+function stageEvent(e){
+ const speaker=g.ps.find(p=>e.msg.startsWith(p.name)&&p.skills.some(s=>e.msg.includes(s.split(' ')[0])))
+ if(speaker&&speaker.spoken!==g.round&&!channels.voice){
+  speaker.spoken=g.round;sound('v'+speaker.h,true)
+ }
+ const victim=g.ps[e.hit],healed=g.ps[e.heal]
+ const fallen=victim&&!victim.hp
+ const cue=fallen?'drum':victim?'impact':healed?'jade':e.card===5?'dodge':e.card===6?'steel':speaker?'drum':e.card?'card':null
+ if(cue)sound(cue)
+ if(!preferences.motion||!document.createElement||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
+ const layer=$('stage')
+ const pos=id=>{
+  const box=$(id?'p'+id:'hero').getBoundingClientRect(),root=layer.getBoundingClientRect()
+  return [box.left-root.left+box.width*.5,box.top-root.top+box.height*.5]
+ }
+ const duration=Math.min(1100,eventDelay(e,g.turn)*.94)
+ function float(id,txt,type){
+  const [x,y]=pos(id),node=document.createElement('div')
+  node.className='burst '+type;node.textContent=txt
+  Object.assign(node.style,{left:x+'px',top:y+'px',animationDuration:duration+'ms'})
+  layer.append(node);setTimeout(()=>node.remove(),duration+40)
+ }
+ if(e.card){
+  const [x,y]=pos(e.from??g.turn)
+  const el=document.createElement('img')
+  el.className='flying';el.src='assets/'+e.card+'.jpg';el.alt=''
+  layer.append(el)
+  const dx=x-layer.clientWidth*.5,dy=y-layer.clientHeight*.32
+  const anim=el.animate([
+   {transform:'translate('+dx+'px,'+dy+'px) scale(.25) rotate(-20deg)',opacity:0},
+   {transform:'scale(1.05) rotate(3deg)',opacity:1,offset:.32},
+   {transform:'scale(1)',opacity:1,offset:.8},
+   {transform:'scale(.9) translateY(8%)',opacity:0}
+  ],{duration,easing:'ease-out'})
+  anim.onfinish=()=>el.remove()
+ }
+ if(speaker)float(speaker.id,speaker.skills.map(s=>s.split(' ')[0]).find(n=>e.msg.includes(n)),'ability')
+ if(victim){
+  const box=$(victim.id?'p'+victim.id:'hero')
+  box.animate([{filter:'brightness(1)'},{filter:'sepia(.9) brightness(1.8)',translate:'-.6vw 0'},{translate:'.45vw 0'},{translate:'0 0'}],{duration:duration*.48})
+  float(victim.id,fallen?'出局':('−'+e.amount+(e.selfHeal?'  自救':'')),fallen?'fallen':'wound')
+ }
+ if(healed)float(healed.id,'+1','recover')
+}

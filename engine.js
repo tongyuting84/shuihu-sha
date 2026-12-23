@@ -1,0 +1,444 @@
+const names=['林冲','鲁智深','潘金莲','公孙胜','高俅','避','斩','金疮药','烈酒','智取生辰纲','火烧草料场','丈八蛇矛','水磨禅杖','雁翎锁子甲']
+const rules=[,,,,,
+'受到斩时打出，抵消本次攻击。','每回合限一次，对范围内一人造成1点伤害。','回复1点体力。濒死时自动使用自救。','本回合下一张斩伤害加1。每回合限一次。','摸两张牌。','目标弃一件装备，否则受到1点伤害。','攻击范围3。对距离2的目标出斩时摸一张牌。','攻击范围2。斩被避抵消后，可弃一张手牌追击一次。','每轮首次将受到伤害时，可弃一张手牌减少1点伤害。']
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const heroes=[
+ [0,4,'隐忍 每受1点伤害，积攒1枚标记，上限3。','风雪夜 消耗2枚标记，向任意对手发动一次不计次数的攻击。'],
+ [1,4,'拔柳 弃两张手牌，拆除对手一件装备。','不平 每轮一次，可替距离1的其他角色承担伤害，然后摸一张牌。'],
+ [2,3,'毒酒 给对手一张黑牌，令其弃两张牌或失去1点体力。','挑唆 弃两张手牌，令一人攻击指定目标或交给你一张牌。'],
+ [3,3,'呼风 弃一张黑色手牌，交换两名其他角色的座位。','唤雨 每轮一次，使用计策后可耗1点义气，令一人摸两张牌。'],
+ [4,3,'陷害 暗置一张手牌于对方面前，其回合开始翻出黑牌须弃两张牌或失去1点体力。','弄权 每轮一次，消耗2点义气，将对你的攻击转给另一名合法目标。'],
+ [15,3,'疏财 将一张手牌交给其他人，获得1点义气。','聚义 回合结束时，可消耗2点义气摸两张牌。'],
+ [16,4,'豪饮 使用烈酒后，摸一张牌。','连斩 每回合一次，斩造成伤害后，可额外使用一张斩。'],
+ [17,4,'狂斧 出牌阶段限一次，出斩时可弃一张手牌，令伤害加1。','怒返 每轮一次，受伤后可对伤害来源使用一张斩。'],
+ [18,3,'运筹 摸牌阶段前，查看牌堆顶三张牌，按任意顺序放回。','妙计 每回合首次使用计策后，摸一张牌。'],
+ [19,3,'轻身 每轮一次，可将一张黑色手牌当避打出。','回射 打出避后，可弃一张牌，对攻击者造成1点伤害。'],
+ [20,4,'套索 弃一张手牌，夺取一名对手的一件装备。','双刀 每回合首次装备武器后，可额外使用一张斩。'],
+ [21,3,'收买 给对手一张牌，拿走其一件装备。','嫁祸 每轮一次，弃两张手牌，将所受1点伤害转给另一名对手。'],
+ [22,3,'擅权 每轮一次，可弃一张计策牌，令对你使用的计策失效。','封禁 弃两张手牌，令对手下回合不能使用计策。'],
+ [23,4,'燃志 失去1点体力，摸两张牌。','烽起 本回合已失去体力时，第一张斩伤害加1。'],
+ [24,4,'霸市 令一名手牌比你多的对手交给你一张牌。','斗狠 每回合一次，斩被避抵消后，可与目标各失去1点体力。']
+].map(([img,max,...skills],i)=>({img,max,skills,name:(names.concat(['','宋江','武松','李逵','吴用','燕青','扈三娘','西门庆','蔡京','方腊','蒋门神']))[img]}))
+const activeSkills=['风雪夜','拔柳','毒酒','挑唆','呼风','陷害','疏财','套索','收买','封禁','燃志','霸市']
+const suitsByCard={5:'♦',6:'♠',7:'♥',8:'♣',9:'♥',10:'♠',11:'♠',12:'♣',13:'♦'}
+const additions=[["调虎离山","♣3","令一名对手下回合不能使用斩。"],["请君入瓮","♦5","目标打出避，否则受到1点伤害。"],["大闹野猪林","♠9","其他角色依次打出斩，否则受到1点伤害。"],["雪夜上梁山","♥6","回复1点体力，摸一张牌。"],["偷天换日","♦J","与一名对手交换一张手牌。"],["棒打洪教头","♣Q","双方轮流打出斩，先无法出斩者受到1点伤害。"],["智取大名府","♠4","获得一名对手的一件装备。"],["反间计","♥J","抽取对手一张手牌，若其猜错花色，受到1点伤害。"],["双板斧","♠5","攻击范围2。斩被抵消后，可弃两张牌造成1点伤害。"],["戒刀","♦8","攻击范围2。每回合首次出斩无视防具。"],["青龙偃月刀","♣K","攻击范围3。击败角色后摸两张牌。"],["麒麟黄金甲","♥K","每轮首次受到伤害时，伤害减1。"],["软猬甲","♣2","受到距离1的斩攻击时，攻击者弃一张牌。"],["踢雪乌骓","♠J","你到其他角色的距离减少1，最小为1。"]]
+additions.forEach(([name,rank,rule],i)=>{names[i+25]=name;rules[i+25]=rule;suitsByCard[i+25]=rank[0]})
+const suit=c=>suitsByCard[c]
+const black=c=>['♠','♣'].includes(suit(c))
+const slotOf=c=>c===38?'mount':[13,36,37].includes(c)?'armor':[11,12,33,34,35].includes(c)?'weapon':null
+const equipment=p=>['armor','weapon','mount'].filter(k=>p[k])
+const trick=c=>c===9||c===10||c>=25&&c<=32
+const others=(g,p)=>g.alive.filter(x=>x!==p)
+const range=p=>({11:3,12:2,33:2,34:2,35:3})[p.weapon]||1
+const heroPool=()=>shuffle(heroes.map((_,i)=>i))
+const roles=['寨主','义士','反贼','反贼','暗探']
+const goals={
+ 寨主:'活到最后，消灭两名反贼和暗探。',
+ 义士:'保护寨主，消灭反贼和暗探。即使出局也能随寨主获胜。',
+ 反贼:'击败寨主，防止暗探独活。出局后仍可随同伴获胜。',
+ 暗探:'先除掉其余三人，最后击败寨主，独自存活。'
+}
+const team=role=>role==='义士'?'寨主':role
+class Match{
+ constructor(lineup,identities=null){
+  this.ps=lineup.map((h,id)=>({...heroes[h],h,id,hp:heroes[h].max,hand:[],armor:0,weapon:0,mount:0,guard:0,qi:1,marks:0,used:{},trap:[],ban:false}))
+  this.identity=!!identities
+  this.ps.forEach((p,i)=>{p.role=identities?.[i];p.trust=0})
+  this.leader=this.ps.find(p=>p.role==='寨主')
+  if(this.identity){this.leader.max++;this.leader.hp=this.leader.max}
+  this.order=this.ps.slice()
+  this.deck=shuffle([15,31,7,5,5,5,2,2,3,2,3,2,3,2,3,2,2,2,2,2,2,2,2].flatMap((n,i)=>Array(n).fill(i<9?i+5:i+16)))
+  this.bin=[];this.round=1;this.turn=0;this.log=[];this.done=new Set()
+  this.me.hand=[5,6,7,8,9];this.me.weapon=11
+  for(let p of this.ps.slice(1))this.draw(p,4)
+  this.reset()
+ }
+ reset(){this.slashes=1;this.wine=false;this.used=new Set();this.lost=false;this.silenced=this.actor.noSlash;this.actor.noSlash=false;this.banned=this.actor.ban;this.actor.ban=false}
+ get me(){return this.ps[0]}
+ get actor(){return this.ps[this.turn]}
+ get alive(){return this.order.filter(p=>p.hp>0)}
+ get winner(){
+  if(!this.identity||this.dying||this.pairedLoss)return null
+  const live=this.alive
+  if(!live.length)return '平局'
+  if(!this.leader.hp)return live.length===1&&live[0].role==='暗探'?'暗探':'反贼'
+  return live.every(p=>team(p.role)==='寨主')?'寨主':null
+ }
+ get over(){return this.identity?!!this.winner:this.me.hp<=0||this.alive.length<=1}
+ get won(){return this.identity?this.winner===team(this.me.role):!!this.me.hp}
+ visibleRole(p){
+  if(!this.identity)return ''
+  return p===this.me||p===this.leader||(!p.hp&&p!==this.dying)||this.over?p.role:'未知'
+ }
+ // Only public actions affect the estimate. Positive values indicate support for the leader.
+ observe(a,b,help=false){
+  if(!this.identity||!a||!b||a===b||a===this.leader)return
+  const weight=b===this.leader?3:Math.sign(b.trust)*Math.min(1.5,Math.abs(b.trust)/2)
+  a.trust=Math.max(-6,Math.min(6,a.trust+(help?weight:-weight)))
+ }
+ threat(a,b){
+  if(!this.identity)return 0
+  if(b===this.leader){
+   if(a.role==='反贼')return 6
+   if(a.role==='暗探'&&this.alive.length===2)return 9
+   return -10
+  }
+  if(a.role==='暗探')return this.leader.hp<=2?-b.trust:b.trust*.55
+  return a.role==='反贼'?b.trust:-b.trust
+ }
+ *rescue(p){
+  for(const q of this.alive){
+   while(p.hp<=0&&q.hand.includes(7)){
+    const help=this.threat(q,p)<=-2&&(q.hp>1||p===this.leader)
+    if(!(yield* this.yes(q,p.name+' 濒死 · 使用金疮药救援？',help)))break
+    this.bin.push(q.hand.splice(q.hand.indexOf(7),1)[0])
+    p.hp++;this.observe(q,p,true)
+    yield {heal:p.id,msg:q.name+' 使用金疮药救援'+p.name}
+   }
+   if(p.hp>0)return
+  }
+ }
+ get range(){return range(this.actor)}
+ get power(){return 1+Number(this.wine)+Number(this.actor.h===13&&this.lost&&!this.used.has('斩'))}
+ distance(a,b){let list=this.alive,d=Math.abs(list.indexOf(a)-list.indexOf(b));return a===b?0:Math.max(1,Math.min(d,list.length-d)-(a.mount?1:0))}
+ replenish(n){if(this.deck.length<n)this.deck.unshift(...shuffle(this.bin.splice(0)))}
+ draw(p,n){this.replenish(n);while(n--&&this.deck.length)p.hand.push(this.deck.pop())}
+ remove(p,k){if(p[k])this.bin.push(p[k]);p[k]=0}
+ fireSlot(p){return p.weapon?'weapon':p.armor?'armor':p.mount?'mount':null}
+ value(p,c){if(c>=25)return slotOf(c)?(p[slotOf(c)]?1:5):c===28?8:6;return ({5:6,6:5,7:9,8:p.h===6?6:2,9:9,10:7,11:p.weapon?1:3,12:p.weapon?1:4,13:p.armor?1:5})[c]}
+ *option(p,title,items,auto=0,optional=false){
+  if(!items.length)return -1
+  if(p.id)return auto
+  return yield {ask:title,items,optional}
+ }
+ *yes(p,title,auto=true){return (yield* this.option(p,title,['发动'],auto?0:-1,true))===0}
+ *pay(p,n,title,filter=()=>true,optional=false,dest=this.bin){
+  let ids=p.hand.map((c,i)=>i).filter(i=>filter(p.hand[i]))
+  if(ids.length<n)return false
+  const chosen=[]
+  while(chosen.length<n){
+   const best=ids.reduce((a,b)=>this.value(p,p.hand[a])<=this.value(p,p.hand[b])?a:b)
+   const k=yield* this.option(p,title+(n>1?' · '+(chosen.length+1)+' / '+n:''),ids.map(i=>p.hand[i]),ids.indexOf(best),optional)
+   if(k<0)return false
+   chosen.push(ids.splice(k,1)[0])
+  }
+  for(let i of chosen.sort((a,b)=>b-a))dest.push(p.hand.splice(i,1)[0])
+  return true
+ }
+ *pick(p,title,list,optional=false,prefer=null){
+  let best=prefer||list.slice().sort((a,b)=>this.threat(p,b)-this.threat(p,a)+a.hp-b.hp||a.hand.length-b.hand.length)[0]
+  const k=yield* this.option(p,title,list.map(q=>q.name+' · '+q.hp+'血'),list.indexOf(best),optional)
+  return list[k]
+ }
+ *penalty(p,title,source){
+  if(p.hand.length>=2&&(!p.id||p.hp<=2||p.hand.length>=4)){
+   if(yield* this.pay(p,2,title+' · 弃两张牌，放弃则失去1点体力',()=>true,true)){yield {msg:p.name+' 弃置两张牌'};return}
+  }
+  yield* this.loss(p,1,false,source)
+ }
+ *loss(p,n,damage=false,src=null){
+  if(!p.hp||!n)return
+  if(p===this.actor)this.lost=true
+  if(damage&&p.h===0)p.marks=Math.min(3,p.marks+n)
+  p.hp-=n
+  let meds=0
+  while(p.hp<=0&&p.hand.includes(7)){p.hand.splice(p.hand.indexOf(7),1);this.bin.push(7);p.hp++;meds++}
+  if(this.identity&&p.hp<=0){this.dying=p;yield* this.rescue(p);this.dying=null}
+  p.hp=Math.max(0,p.hp)
+  if(!p.hp){this.bin.push(...p.hand.splice(0),...p.trap.splice(0));this.remove(p,'weapon');this.remove(p,'armor');this.remove(p,'mount')}
+  if(!p.hp&&src?.hp&&src!==p&&src.weapon===35){this.draw(src,2);yield {msg:src.name+' 以青龙偃月刀击败'+p.name+'，摸两张牌'}}
+  yield {msg:p.name+(damage?' 受到'+n+'点伤害':' 失去'+n+'点体力')+(meds?' · 金疮药自救 ×'+meds:'')+(!p.hp?' · 出局'+(this.identity?' · '+p.role:''):''),hit:p.id,amount:n,selfHeal:meds}
+ }
+ *hurt(p,n,src,redirect=false,pierce=false){
+  if(!p.hp||this.over)return 0
+  let lu=this.alive.find(x=>x.h===1&&x.used.save!==this.round&&this.distance(x,p)===1)
+  if(!redirect&&lu&&(yield* this.yes(lu,'不平 · 替'+p.name+'承担'+n+'点伤害并摸一张牌',lu!==src&&lu.hp>n&&n===1&&this.alive.length>2&&(!this.identity||this.threat(lu,p)<-1)))){
+   lu.used.save=this.round;this.observe(lu,p,true);yield {msg:'鲁智深发动不平，替'+p.name+'挡下伤害'}
+   const hit=yield* this.hurt(lu,n,src,true);if(lu.hp)this.draw(lu,1);return hit
+  }
+  if(!pierce&&[13,36].includes(p.armor)&&p.guard!==this.round){
+   p.guard=this.round
+   if(p.armor===36){n--;yield {msg:p.name+' 发动麒麟黄金甲，伤害减1'}}
+   else if(yield* this.pay(p,1,'锁子甲 · 弃一张牌减免1点伤害',()=>true,true)){n--;yield {msg:p.name+' 发动锁子甲，伤害减1'}}
+  }
+  if(!n)return 0
+  let hit=0
+  if(!redirect&&p.h===11&&p.used.blame!==this.round&&p.hand.length>=2){
+   const q=yield* this.pick(p,'嫁祸 · 选择转移1点伤害的目标',others(this,p),true)
+   if(q&&(yield* this.pay(p,2,'嫁祸 · 弃两张手牌',()=>true,true))){
+    p.used.blame=this.round;n--;yield {msg:'西门庆嫁祸给'+q.name};hit=yield* this.hurt(q,1,src,true)
+   }
+  }
+  if(!n||this.over)return hit
+  yield* this.loss(p,n,true,src)
+  if(!this.over&&p.hp&&p.h===7&&src?.hp&&p!==src&&p.used.ret!==this.round&&p.hand.includes(6)&&(yield* this.yes(p,'怒返 · 对'+src.name+'打出一张斩'))){
+   p.used.ret=this.round;this.bin.push(p.hand.splice(p.hand.indexOf(6),1)[0]);yield {msg:'李逵发动怒返',from:p.id,to:src.id};yield* this.strike(p,src,1)
+  }
+  return n+hit
+ }
+ *strike(a,b,n,again=false,unlimited=false,scheme=false,pierce=false){
+  if(!scheme&&b.h===4&&b.qi>=2&&b.used.turn!==this.round){
+   const t=yield* this.pick(b,'弄权 · 消耗2点义气转移攻击',others(this,a).filter(p=>p!==b&&(unlimited||this.distance(a,p)<=range(a))),true)
+   if(t){b.used.turn=this.round;b.qi-=2;yield {msg:'高俅发动弄权，转向'+t.name,from:a.id,to:t.id};b=t}
+  }
+  if(!scheme&&!pierce&&b.armor===37&&this.distance(a,b)===1&&a.hand.length){
+   yield* this.pay(a,1,'软猬甲 · 弃置一张手牌')
+   yield {msg:b.name+' 的软猬甲令'+a.name+'弃一张牌'}
+  }
+  if(!scheme&&a.weapon===11&&this.distance(a,b)===2)this.draw(a,1)
+  let opts=b.hand.map((c,i)=>i).filter(i=>b.hand[i]===5||b.h===9&&b.used.light!==this.round&&black(b.hand[i]))
+  const k=yield* this.option(b,a.name+' 攻击你 · '+n+'点伤害，打出避'+(b.h===9?'或用轻身':''),opts.map(i=>b.hand[i]),Math.max(0,opts.indexOf(b.hand.indexOf(5))),true)
+  if(k<0)return yield* this.hurt(b,n,a,false,pierce)
+  let card=b.hand.splice(opts[k],1)[0];this.bin.push(card)
+  if(card!==5)b.used.light=this.round
+  yield {msg:b.name+(card===5?' 打出避':' 发动轻身，将'+names[card]+'当避'),card:5,from:b.id}
+  if(b.h===9&&(yield* this.pay(b,1,'回射 · 弃一张牌对'+a.name+'造成1点伤害',()=>true,true))){
+   yield {msg:'燕青发动回射'};yield* this.hurt(a,1,b)
+  }
+  if(scheme||!a.hp||!b.hp||this.over)return 0
+  if(a.weapon===33&&(yield* this.pay(a,2,'双板斧 · 弃两张手牌追加1点伤害',()=>true,true))){
+   yield {msg:a.name+' 发动双板斧'};return yield* this.hurt(b,1,a)
+  }
+  if(a.h===14&&!this.used.has('斗狠')&&(yield* this.yes(a,'斗狠 · 你与'+b.name+'各失去1点体力',a.hp>1&&a.hp>=b.hp))){
+   this.used.add('斗狠');yield {msg:'蒋门神发动斗狠'};this.pairedLoss=true;yield* this.loss(a,1);yield* this.loss(b,1,false,a);this.pairedLoss=false
+  }
+  if(a.hp&&b.hp&&!this.over&&!again&&a.weapon===12&&(yield* this.pay(a,1,'水磨禅杖 · 弃一张牌追击',()=>true,true))){
+   yield {msg:a.name+' 挥杖追击',from:a.id,to:b.id};return yield* this.strike(a,b,1,true)
+  }
+  return 0
+ }
+ targets(c){
+  const a=this.actor
+  return others(this,a).filter(p=>{
+   if(c===6)return this.distance(a,p)<=range(a)
+   if([31,'套索','收买','拔柳'].includes(c))return equipment(p).length
+   if([29,32].includes(c))return p.hand.length>0
+   if(c==='霸市')return p.hand.length>a.hand.length
+   if(c==='挑唆')return p.hand.length
+   return true
+  })
+ }
+ needs(c){return [6,10,25,26,29,30,31,32].includes(c)||typeof c==='string'&&c!=='燃志'}
+ invalid(c){
+  const a=this.actor
+  if(c===6&&this.silenced)return '调虎离山 · 本回合不能使用斩'
+  if(c===29&&a.hand.length<2)return '需要另一张手牌交换'
+  if(typeof c==='number'&&this.needs(c)&&!this.targets(c).length)return '没有符合条件的目标'
+  if(c===5)return '受到斩时才能使用避'
+  if(c===6&&!this.slashes)return '本回合已用完斩'
+  if(c===7&&a.hp===a.max)return '体力已满'
+  if(c===8&&this.silenced)return '本回合无法出斩'
+  if(c===8&&(this.wine||this.used.has('烈酒')||!this.slashes))return '本回合无法再饮酒'
+  if(this.banned&&trick(c))return '蔡京封禁中，本回合不能使用计策'
+  if(typeof c==='string'){
+   if(!a.skills.some(s=>s.startsWith(c+' '))||!activeSkills.includes(c))return '被动技能'
+   if(this.used.has(c))return '本回合已使用'
+   if(c==='风雪夜'&&a.marks<2)return '需要2枚隐忍标记'
+   if(['毒酒','呼风'].includes(c)&&!a.hand.some(black))return '缺少黑色手牌'
+   if(['挑唆','呼风'].includes(c)&&this.alive.length<3)return '需要两名其他角色'
+   if(['拔柳','挑唆','封禁'].includes(c)&&a.hand.length<2)return '需要两张手牌'
+   if(['疏财','收买','套索','陷害'].includes(c)&&!a.hand.length)return '缺少手牌'
+   if(this.needs(c)&&!this.targets(c).length)return '没有符合条件的目标'
+  }
+  return ''
+ }
+ *skill(s,b){
+  const a=this.actor
+  let t,key
+  if(['挑唆','呼风'].includes(s)){
+   t=yield* this.pick(a,s+' · '+(s==='呼风'?'与'+b.name+'交换座位':'让'+b.name+'攻击谁'),others(this,a).filter(x=>x!==b),true)
+   if(!t)return
+  }
+  if(['拔柳','收买','套索'].includes(s)){
+   let slots=equipment(b)
+   key=slots.length===1?slots[0]:slots[yield* this.option(a,s+' · 选择装备',slots.map(k=>b[k]),0,true)]
+   if(!key)return
+  }
+  let cost=({拔柳:2,挑唆:2,封禁:2,呼风:1,毒酒:1,疏财:1,套索:1,收买:1,陷害:1})[s]
+  let dest=s==='陷害'?b.trap:['疏财','收买','毒酒'].includes(s)?b.hand:this.bin
+  let filter=['毒酒','呼风'].includes(s)||s==='陷害'&&a.id&&a.hand.some(black)?black:()=>true
+  if(cost&&!(yield* this.pay(a,cost,s+' · '+(dest===this.bin?'弃置':s==='陷害'?'暗置':'交出')+cost+'张牌',filter,true,dest)))return
+  if(s!=='呼风')this.observe(a,s==='挑唆'?t:b,s==='疏财')
+  this.used.add(s)
+  yield {msg:a.name+(b?' 对'+b.name:'')+' 发动「'+s+'」',from:a.id,to:b?.id}
+  if(key){
+   const item=b[key];b[key]=0
+   if(s==='拔柳')this.bin.push(item);else a.hand.push(item)
+   yield {msg:a.name+(s==='拔柳'?'拆除':'获得')+names[item]}
+  }
+  if(s==='风雪夜'){a.marks-=2;yield* this.strike(a,b,1,false,true)}
+  if(s==='毒酒')yield* this.penalty(b,'毒酒',a)
+  if(s==='挑唆'){
+   if(b.hand.includes(6)&&(yield* this.yes(b,'挑唆 · 对'+t.name+'出斩，放弃则交一张牌给潘金莲'))){
+    this.bin.push(b.hand.splice(b.hand.indexOf(6),1)[0])
+    yield {msg:b.name+' 对'+t.name+'出斩',from:b.id,to:t.id};yield* this.strike(b,t,1,false,true)
+   }else yield* this.pay(b,1,'挑唆 · 交一张手牌给潘金莲',()=>true,false,a.hand)
+  }
+  if(s==='呼风'){
+   let x=this.order.indexOf(b),y=this.order.indexOf(t)
+   this.order[x]=t;this.order[y]=b
+   yield {msg:b.name+' 与'+t.name+'交换座位'}
+  }
+  if(s==='疏财')a.qi=Math.min(3,a.qi+1)
+  if(s==='封禁')b.ban=true
+  if(s==='燃志'){yield* this.loss(a,1);if(a.hp)this.draw(a,2)}
+  if(s==='霸市')yield* this.pay(b,1,'霸市 · 交给蒋门神一张手牌',()=>true,false,a.hand)
+ }
+ *play(i,b){
+  let a=this.actor,c=typeof i==='string'?i:a.hand[i]
+  if(c===undefined||this.invalid(c)||this.needs(c)&&!this.targets(c).includes(b))return
+  if(typeof c==='string'){yield* this.skill(c,b);return}
+  if(c!==29)this.observe(a,b)
+  a.hand.splice(i,1);if(!slotOf(c))this.bin.push(c)
+  yield {msg:a.name+(b?' 对'+b.name:'')+' 使用「'+names[c]+'」',card:c,from:a.id,to:b?.id}
+  if(c===6){
+   let pierce=a.weapon===34&&!this.used.has("斩");let n=this.power;this.slashes--;this.used.add('斩')
+   if(this.wine){this.used.add('烈酒');this.wine=false}
+   if(a.h===7&&!this.used.has('狂斧')&&(yield* this.pay(a,1,'狂斧 · 弃一张牌，伤害加1',()=>true,true))){this.used.add('狂斧');n++;yield {msg:'李逵发动狂斧'}}
+   let hit=yield* this.strike(a,b,n,false,false,false,pierce)
+   if(a.h===6&&hit&&!this.used.has('连斩')){this.slashes++;this.used.add('连斩');yield {msg:'武松发动连斩，可再出一张斩'}}
+  }
+  if(c===7){a.hp++;yield {heal:a.id,msg:a.name+' 回复1点体力'}}
+  if(c===8){this.wine=true;if(a.h===6){this.draw(a,1);yield {msg:'武松豪饮，摸一张牌'}}}
+  if(c===9)this.draw(a,2)
+  if(c>=25&&c<=32)yield* this.scheme(a,c,b)
+  if(c===10&&!(yield* this.blocked(b))){
+   if(equipment(b).length){
+    let key=this.fireSlot(b),slots=equipment(b)
+    if(!b.id&&slots.length>1)key=slots[yield* this.option(b,'火烧草料场 · 选择弃置的装备',slots.map(k=>b[k]))]
+    const item=b[key];this.remove(b,key);yield {msg:b.name+' 弃置「'+names[item]+'」'}
+   }else yield* this.hurt(b,1,a)
+  }
+  if(trick(c)&&!this.over&&a.hp){
+   if(a.h===8&&!this.used.has('妙计')){this.used.add('妙计');this.draw(a,1);yield {msg:'吴用发动妙计，摸一张牌'}}
+   if(a.h===3&&a.qi&&a.used.rain!==this.round){
+    const q=yield* this.pick(a,'唤雨 · 消耗1点义气，令谁摸两张牌',this.alive,true,a)
+    if(q){this.observe(a,q,true);a.qi--;a.used.rain=this.round;this.draw(q,2);yield {msg:'公孙胜唤雨，'+q.name+'摸两张牌'}}
+   }
+  }
+  if(slotOf(c)){
+   const key=slotOf(c);this.remove(a,key);a[key]=c
+   if(a.h===10&&key==='weapon'&&!this.used.has('双刀')){this.used.add('双刀');this.slashes++;yield {msg:'扈三娘发动双刀，可额外出一张斩'}}
+  }
+ }
+ ai(){
+  let a=this.actor,h=a.hand
+  let options=[7,28,9,31,36,37,38,35,34,33,'霸市','风雪夜','套索','收买','燃志','毒酒','陷害',13,12,11,'拔柳','呼风',25,26,27,32,29,30,8,10,6,'挑唆','封禁','疏财']
+  for(let c of options){
+   if(typeof c==='number'&&!h.includes(c)||this.invalid(c))continue
+   if(slotOf(c)&&a[slotOf(c)]&&c>=33||c===30&&!h.includes(6)||c===29&&h.length<=2)continue
+   if(c===13&&a.armor||[11,12].includes(c)&&a.weapon&&!(a.h===10&&!this.used.has('双刀'))||c===8&&!h.includes(6))continue
+   if(c==='燃志'&&a.hp<=1||c==='陷害'&&!h.some(black)||c==='疏财'&&a.qi>=3||c==='呼风'&&this.range>1)continue
+   if(this.identity&&c===27&&this.threat(a,this.leader)<0&&a!==this.leader&&this.leader.hp<=2)continue
+   let b
+   if(this.needs(c)){
+    let list=this.targets(c)
+    if(c==='呼风'){list=list.filter(x=>this.distance(a,x)===1).sort((x,y)=>y.hp-x.hp);if(!list.length||!others(this,a).some(x=>this.distance(a,x)>1&&x.hp<list[0].hp))continue;list=list.slice(0,1)}
+    if(this.identity&&c!=='呼风'){
+     const good=c==='疏财'
+     list=list.filter(p=>good?this.threat(a,p)<=0:this.threat(a,p)>-8)
+    }
+    if(!list.length)continue
+    b=list.map(p=>[p,(c==='疏财'?-1:1)*(p.hp-this.threat(a,p))+Math.random()*2+(c===10&&this.fireSlot(p)?1:0)-(c==='封禁'?p.hand.length:0)]).sort((a,b)=>a[1]-b[1])[0][0]
+   }
+   return [typeof c==='string'?c:h.indexOf(c),b]
+  }
+ }
+ *begin(){
+  this.reset()
+  const a=this.actor
+  yield {msg:a.name+' 的回合'+(this.banned?' · 计策已封禁':'')}
+  while(a.trap.length){
+   let c=a.trap.pop();this.bin.push(c)
+   yield {msg:'陷害翻出'+names[c]+(black(c)?' · 黑牌':' · 红牌无效')}
+   if(black(c))yield* this.penalty(a,'陷害',this.alive.find(q=>q.h===4))
+   if(!a.hp||this.over)return
+  }
+  if(a.h===8){
+   this.replenish(3)
+   const top=this.deck.slice(-3).reverse(),order=[]
+   while(top.length>1){
+    let best=top.findIndex(c=>this.value(a,c)===Math.max(...top.map(k=>this.value(a,k))))
+    let i=yield* this.option(a,'运筹 · 选择第'+(order.length+1)+'张，前两张将摸入手中',top.slice(),best)
+    order.push(top.splice(i,1)[0])
+   }
+   this.deck.splice(-3,3,...order.concat(top).reverse())
+   yield {msg:'吴用运筹，重排牌堆顶'}
+  }
+  this.draw(a,2)
+ }
+ *blocked(p){
+  if(p.h!==12||p.used.block===this.round)return false
+  if(!(yield* this.pay(p,1,'擅权 · 弃计策抵消本次效果',trick,true)))return false
+  p.used.block=this.round
+  yield {msg:'蔡京发动擅权，计策对其失效'}
+  return true
+ }
+ *respond(p,title){
+  if(!p.hand.includes(6)||!(yield* this.yes(p,title+' · 打出斩，放弃则受伤')))return false
+  this.bin.push(p.hand.splice(p.hand.indexOf(6),1)[0])
+  yield {from:p.id,card:6,msg:p.name+' 打出斩'}
+  return true
+ }
+ *scheme(a,c,b){
+  if(b&&(yield* this.blocked(b)))return
+  if(c===25){
+   b.noSlash=true
+   yield {msg:b.name+' 下回合不能使用斩'}
+  }
+  if(c===26)yield* this.strike(a,b,1,false,false,true)
+  if(c===27){
+   let idx=this.order.indexOf(a)
+   for(let p of [...this.order.slice(idx+1),...this.order.slice(0,idx)]){
+    if(!p.hp||this.over||!a.hp)continue
+    yield {msg:'大闹野猪林 · 轮到'+p.name,from:a.id,to:p.id}
+    if(!(yield* this.blocked(p))&&!(yield* this.respond(p,'大闹野猪林')))yield* this.hurt(p,1,a)
+   }
+  }
+  if(c===28){const healed=a.hp<a.max;a.hp=Math.min(a.max,a.hp+1);this.draw(a,1);yield {heal:healed?a.id:undefined,msg:a.name+' 体力 '+a.hp+'/'+a.max+'，摸一张牌'}}
+  if(c===29){
+   let offer=[]
+   yield* this.pay(a,1,'偷天换日 · 选择交出的牌',()=>true,false,offer)
+   yield* this.pay(b,1,'偷天换日 · 选择交出的牌',()=>true,false,a.hand)
+   b.hand.push(offer[0])
+   yield {msg:a.name+' 与'+b.name+'交换一张手牌'+(!a.id||!b.id?' · 获得'+names[this.me.hand.at(-1)]:'')}
+  }
+  if(c===30){
+   let p=b,q=a
+   while(yield* this.respond(p,'棒打洪教头 · 对阵'+q.name)){[p,q]=[q,p]}
+   yield* this.hurt(p,1,q)
+  }
+  if(c===31){
+   const slots=equipment(b)
+   let slot=slots.length===1?slots[0]:slots[yield* this.option(a,'智取大名府 · 选择装备',slots.map(k=>b[k]))]
+   const item=b[slot];b[slot]=0;a.hand.push(item)
+   yield {msg:a.name+' 获得'+names[item]}
+  }
+  if(c===32){
+   const suits=['♠ 黑桃','♥ 红桃','♣ 梅花','♦ 方块']
+   let scores=suits.map(s=>b.hand.filter(k=>s[0]===suit(k)).length)
+   let guess=yield* this.option(b,'反间计 · 猜对方将抽到的花色',suits,scores.indexOf(Math.max(...scores)))
+   const item=b.hand.splice(Math.floor(Math.random()*b.hand.length),1)[0];a.hand.push(item)
+   const ok=suits[guess][0]===suit(item)
+   yield {msg:b.name+' 猜'+suits[guess]+'，抽到'+suit(item)+names[item]+(ok?' · 猜中':' · 猜错')}
+   if(!ok)yield* this.hurt(b,1,a)
+  }
+ }
+ *next(){
+  const p=this.actor
+  if(p.hp&&p.h===5&&p.qi>=2&&(yield* this.yes(p,'聚义 · 消耗2点义气摸两张牌'))){p.qi-=2;this.draw(p,2);yield {msg:'宋江聚义，摸两张牌'}}
+  while(p.hand.length>5)yield* this.pay(p,1,'手牌上限5 · 还需弃'+(p.hand.length-5)+'张')
+  this.done.add(p)
+  let next=this.alive.find(q=>!this.done.has(q))
+  if(!next){
+   this.round++;this.done.clear()
+   for(let q of this.alive)q.qi=Math.min(3,q.qi+1)
+   if(this.round>=9){
+    yield {msg:'夜尽 · 逆序各受1点伤害'}
+    for(let q of this.alive.slice().reverse()){yield* this.hurt(q,1);if(this.over)return}
+   }
+   next=this.alive[0]
+  }
+  this.turn=next.id;yield* this.begin()
+ }
+}

@@ -1,0 +1,32 @@
+const fs=require('fs'),assert=require('node:assert')
+const nodes={}
+function el(id){return nodes[id]??={style:{setProperty(){}},classList:{add(){},remove(){}},showModal(){this.open=true},close(){this.open=false},setAttribute(){},removeAttribute(){},querySelector:el,getBoundingClientRect(){return {width:200,height:200,left:5,top:5}}}}
+global.document={getElementById:el,querySelector:el};global.window={addEventListener(){}}
+global.setTimeout=cb=>cb()
+const code=fs.readFileSync('../水浒杀-单机版.html','utf8').split('<script>')[1].split('</script>')[0]
+eval(code+'\n'+`
+;(async()=>{
+ let seen=new Set
+ for(let j=0;j<90;j++){
+ init();setMode(j<45);assert.equal(new Set(draft).size,3);assert(!$('candidates').innerHTML.includes('undefined'))
+ draft[0]=j%15;pickHero(draft[0]);startGame();assert.equal(g.identity,j<45);if(g.identity){assert.equal(g.ps.filter(p=>g.visibleRole(p)==='未知').length,g.leader===g.me?4:3);$('modal').close()}assert.equal(g.me.h,j%15)
+ assert.equal(new Set(g.ps.map(p=>p.name)).size,5)
+ for(let p of g.ps)assert(images[p.img].length>5000)
+ inspect(1);$('modal').close()
+ let n=0
+ while(!$('modal').open){
+  assert(++n<5000)
+  if(ask){assert(ask.items.length);reply(0)}
+  else if(!busy){
+   let move=g.ai()
+   if(move){
+    choose(move[0]);if(move[1])aim(move[1].id)
+    assert(!$('actions').innerHTML.includes('disabled'));submit()
+   }else endTurn()
+  }
+  await Promise.resolve()
+ }
+ assert(g.over);seen.add(g.me.name)
+ }
+ console.log('UI',seen.size)
+})()`)
