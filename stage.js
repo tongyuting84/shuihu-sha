@@ -1,4 +1,5 @@
-const quotes=["风雪再大，也挡不住我！","看不得这等事！","你敢喝吗？","风来，雨至！","由本官做主。","皆是兄弟！","好酒！再来一碗！","吃俺铁牛一斧！","正合我意。","想抓我？还早呢！","双刀在手，谁敢当先！","有钱，万事好商量。","老夫自有安排。","弟兄们，随我破阵！","我说了算！"]
+const quotes=["风雪再大，也挡不住我！","看不得这等事！","你敢喝吗？","风来，雨至！","由本官做主。","皆是兄弟！","好酒！再来一碗！","吃俺铁牛一斧！","正合我意。","想抓我？还早呢！","双刀在手，谁敢当先！","有钱，万事好商量。","老夫自有安排。","弟兄们，随我破阵！","我说了算！","枪出如龙，谁敢当先！","大刀在此，来战！","看箭，百步穿杨！","千里传书，转瞬便到！","嘿，你的钱袋呢？","客官，吃碗酒再走！","热炊饼嘞，趁热吃！","别怕，我来救你。","这条街，听我的！"]
+const voiced=h=>h<15||h>=18
 const preferences={voice:true,fx:true,motion:true}
 try{Object.assign(preferences,JSON.parse(localStorage.getItem('liangshan-av')||'{}'))}catch{}
 const channels={}
@@ -17,6 +18,7 @@ function stopSound(key){
 }
 async function sound(file,voice=false,preview=false){
  const key=voice?'voice':'fx'
+ if(voice&&!voiced(Number(file.slice(1))))return
  if(!preferences[key]||!mixer||document.hidden)return
  if(voice&&!preview&&channels.voice)return
  stopSound(key)
@@ -55,7 +57,7 @@ function previewHero(h){
 }
 function stageEvent(e){
  const speaker=g.ps.find(p=>e.msg.startsWith(p.name)&&p.skills.some(s=>e.msg.includes(s.split(' ')[0])))
- if(speaker&&speaker.spoken!==g.round&&!channels.voice){
+ if(speaker&&voiced(speaker.h)&&speaker.spoken!==g.round&&!channels.voice){
   speaker.spoken=g.round;sound('v'+speaker.h,true)
  }
  const victim=g.ps[e.hit],healed=g.ps[e.heal]

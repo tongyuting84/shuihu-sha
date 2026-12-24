@@ -100,3 +100,6 @@ body:has(#draft:not([hidden])) aside{display:none}
 nav button{padding:.6vw .8vw}
 #details{max-height:80dvh;overflow:auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}
+.roster button{font-size:inherit;padding:.5em .2em}
+@media(max-aspect-ratio:1/1){#modeHint{display:none}.intro{gap:.5vw;left:2%;right:2%}.intro button{font-size:2.6vw;padding:.5em}}

@@ -20,7 +20,7 @@ let identity=true
 function setMode(on){
  identity=on
  $('modes').innerHTML=btn('身份模式','setMode(true)',on)+' '+btn('五人混战','setMode(false)',!on)
- $('modeHint').textContent=on?'随机三选一 · 选将后揭晓你的身份':'随机三选一 · 独自存活获胜'
+ $('modeHint').textContent=on?'开战揭晓身份':'独自存活获胜'
 }
 function mission(){
  show('<h2>你的身份 · '+g.me.role+'</h2><p class="gold">'+goals[g.me.role]+'</p><p>寨主体力上限和起始体力各加1。<br>公开寨主　'+g.leader.name+'　｜　其余身份在出局后公开。</p><p>寨主、义士、暗探各一名，反贼两名。濒死时先自动自救，再由其他人选择是否用金疮药救援。</p>'+Object.entries(goals).map(([r,t])=>'<p><span class="gold">'+r+'</span>　'+t+'</p>').join('')+btn('返回牌桌','modal.close()',true))
@@ -30,7 +30,7 @@ function results(){
  const reveal=g.identity?g.ps.map(p=>'<p><span class="gold">'+p.role+'</span>　'+p.name+(p.id?'':'（你）')+'　'+(p.hp?'存活':'出局')+'</p>').join(''):''
  show('<h2>'+title+'</h2><p>第 '+g.round+' 轮　剩余 '+g.alive.length+' 人</p>'+reveal+g.log.slice(-5).join('<br>')+'<p>'+btn('再战一局','init()',true)+'</p>')
 }
-function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.3　·　23 种牌　·　112 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花。武器、防具、坐骑各装备一件，新装备会替换同类旧装备。坐骑只缩短你到别人的距离。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
+function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.4 · 24 将　·　23 种牌　·　112 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。武圣转换的斩消耗正常出斩次数。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花，红牌指红桃和方块。蒙汗药只减少下回合的正常摸牌。强买遭拒时追加的斩不占常规次数。林娘子可在两种模式中用红牌救援。武器、防具、坐骑各装备一件，新装备会替换同类旧装备。坐骑只缩短你到别人的距离。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
 function gallery(){
  const list=[5,6,7,8,9,10,25,26,27,28,29,30,31,32,11,12,33,34,35,13,36,37,38]
  show('<h2>卡牌图鉴 · 23 种</h2><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="assets/'+k+'.jpg" alt="'+names[k]+'">'+names[k]+'</button>').join('')+'</div>')
@@ -39,6 +39,14 @@ function zoomCard(k){
  show('<div class="zoom"><img src="assets/'+k+'.jpg" alt="'+names[k]+'"><p>'+rules[k]+'</p>'+btn('返回图鉴','gallery()')+'</div>')
 }
 function restart(){show('<h2>重新开局？</h2><p>当前对局将结束。</p>'+btn('重新开局','init()',true)+' '+btn('继续对战','modal.close()'))}
+// Keep random draft as the default. A manual choice replaces just one slot.
+function roster(){
+ show('<h2>点将 · 江湖群英</h2><div class="roster">'+[...heroes.keys()].sort((a,b)=>Number(b>=15)-Number(a>=15)).map(h=>btn(heroes[h].name+(h>=15?' · 新':''),'appoint('+h+')',h===picked)).join('')+'</div><p>点选后可查看技能，再决定是否开战。</p>')
+}
+function appoint(h){
+ if(!draft.includes(h))draft[0]=h
+ $('modal').close();previewHero(h)
+}
 let draft,picked
 function init(){
  stopSound('voice');stopSound('fx');$('stage').innerHTML='' 
@@ -50,7 +58,7 @@ function pickHero(i){
  picked=i
  $('candidates').innerHTML=draft.map(h=>'<button class="candidate" aria-pressed="'+(i===h)+'" onclick="previewHero('+h+')"><img src="assets/'+heroes[h].img+'.jpg" alt="'+heroes[h].name+'"><span>'+heroes[h].name+'　'+(i===h?'◆':'◇')+'</span></button>').join('')
  let p=heroes[i]
- $('details').innerHTML='<h2>'+p.name+'　'+hearts({max:p.max,hp:p.max})+'</h2>'+p.skills.map(s=>'<p><span class="gold">'+s.split(' ')[0]+'</span>　'+s.split(' ')[1]+'</p>').join('')+ '<div class="quote">「'+quotes[i]+'」</div>'+btn('选择'+p.name+' · 开战','startGame()',true)
+ $('details').innerHTML='<h2>'+p.name+'　'+hearts({max:p.max,hp:p.max})+'</h2>'+p.skills.map(s=>'<p><span class="gold">'+s.split(' ')[0]+'</span>　'+s.split(' ')[1]+'</p>').join('')+ '<div class="quote">「'+quotes[i]+'」'+(voiced(i)?'':' · 仅文字')+'</div>'+btn('选择'+p.name+' · 开战','startGame()',true)
 }
 function startGame(){
  if(g)return
@@ -68,7 +76,7 @@ function card(){return typeof sel==='string'?sel:g.me.hand[sel]}
 function needs(){return g.needs(card())}
 function inspect(id){
  let p=g.ps[id]
- show('<div style="width:30%;aspect-ratio:1;float:left;margin-right:4%;background:url(assets/'+p.img+'.jpg) center 10%/140%;border:2px solid #dba95f"></div><h2>'+p.name+'　'+hearts(p)+'</h2>'+(g.identity?'身份 · '+g.visibleRole(p)+'<p></p>':'')+'本局技能 · '+p.skills.join('<br>')+'<p>义气 '+p.qi+(p.h===0?'　隐忍 '+p.marks:'')+(p.trap.length?'　陷害待揭':'')+(p.noSlash||p===g.actor&&g.silenced?'　禁斩':'')+(p.ban||p===g.actor&&g.banned?'　封禁':'')+'</p>'+ '<p>'+btn('试听台词',"sound('v"+p.h+"',true,true)")+'　'+quotes[p.h]+'</p>'+'<p>手牌 '+p.hand.length+'　'+(p.hp?'距离 '+g.distance(g.me,p):'已出局')+'</p>'+['weapon','armor','mount'].map(slot=>'<p class="equipDetail">'+(slot==='weapon'?'武器':slot==='armor'?'防具':'坐骑')+'　'+(p[slot]?names[p[slot]]+' · '+rules[p[slot]]:'无')+'</p>').join(''))
+ show('<div style="width:30%;aspect-ratio:1;float:left;margin-right:4%;background:url(assets/'+p.img+'.jpg) center 10%/140%;border:2px solid #dba95f"></div><h2>'+p.name+'　'+hearts(p)+'</h2>'+(g.identity?'身份 · '+g.visibleRole(p)+'<p></p>':'')+'本局技能 · '+p.skills.join('<br>')+'<p>义气 '+p.qi+(p.h===0?'　隐忍 '+p.marks:'')+(p.trap.length?'　陷害待揭':'')+(p.noSlash||p===g.actor&&g.silenced?'　禁斩':'')+(p.drug?'　下回合少摸一张':'')+(p.ban||p===g.actor&&g.banned?'　封禁':'')+'</p>'+ '<p>'+(voiced(p.h)?btn('试听台词',"sound('v"+p.h+"',true,true)"):'台词')+'　'+quotes[p.h]+'</p>'+'<p>手牌 '+p.hand.length+'　'+(p.hp?'距离 '+g.distance(g.me,p):'已出局')+'</p>'+['weapon','armor','mount'].map(slot=>'<p class="equipDetail">'+(slot==='weapon'?'武器':slot==='armor'?'防具':'坐骑')+'　'+(p[slot]?names[p[slot]]+' · '+rules[p[slot]]:'无')+'</p>').join(''))
 }
 function choose(i){
  if(busy||g.over)return
@@ -88,7 +96,7 @@ function trace(){
  if(!g)return
  let pair=arrow||(!busy&&target!==null?[0,target]:null)
  let path=$('arc');path.removeAttribute('d')
- if(!pair)return
+ if(!pair||pair[0]===pair[1])return
  let a=$(pair[0]?'p'+pair[0]:'hero'),b=$(pair[1]?'p'+pair[1]:'hero')
  if(!busy)a=document.querySelector('.chosen')||a
  let r=document.querySelector('main').getBoundingClientRect()
@@ -97,21 +105,22 @@ function trace(){
  path.setAttribute('d','M'+x+' '+y+' Q'+((x+u)/2)+' '+((y+v)/2-r.height*.14)+' '+u+' '+v)
 }
 function fireResult(q){
+ if(q.h===22&&q.used.block!==g.round&&q.hand.length)return '可能被贞烈抵消'
  if(q.h===12&&q.used.block!==g.round&&q.hand.length)return '可能被擅权抵消'
  const slot=g.fireSlot(q)
  return slot?'弃'+names[q[slot]]:'基础伤害 1 点'
 }
 function seat(q){
  const state=q===g.dying?'target':!q.hp?'dead':target===q.id||arrow?.[1]===q.id?'target':g.actor===q?'active':''
- const preview=q.hp&&!busy&&[10,31].includes(card())
+ const preview=q.hp&&!busy&&[10,31,'夜盗'].includes(card())
  const gear=[q.weapon,q.armor,q.mount].filter(Boolean).map(k=>'<span>'+names[k]+'</span>').join('')
  const detail=q.hp?'<button class="loadout" aria-label="查看'+q.name+'的装备" onclick="inspect('+q.id+')">'+(gear||'<span class="empty">无装备</span>')+'</button>':''
- const outcome=preview?'<span class="outcome '+(g.fireSlot(q)?'strip':'damage')+'">'+(card()===31?(equipment(q).length?'可夺取装备':'无装备'):fireResult(q))+'</span>':''
- return '<div class="position pos'+((g.order.indexOf(q)-g.order.indexOf(g.me)+5)%5)+'"><button id="p'+q.id+'" onclick="aim('+q.id+')" class="seat '+state+'">'+portrait(q)+(g.identity?'<span class="role '+(q===g.leader?'chief':'')+'">'+g.visibleRole(q)+'</span>':'')+'<span class="count">▥ '+q.hand.length+(q.trap.length?' · 陷':'')+(q.ban?' · 禁':'')+(q.noSlash?' · 封斩':'')+'</span>'+outcome+'<strong>'+q.name+(q===g.dying?'待救援':q.hp?hearts(q):'出局')+'</strong></button>'+detail+'</div>'
+ const outcome=preview?'<span class="outcome '+(g.fireSlot(q)?'strip':'damage')+'">'+(card()!==10?(equipment(q).length?'可夺取装备':'无装备'):fireResult(q))+'</span>':''
+ return '<div class="position pos'+((g.order.indexOf(q)-g.order.indexOf(g.me)+5)%5)+'"><button id="p'+q.id+'" onclick="aim('+q.id+')" class="seat '+state+'">'+portrait(q)+(g.identity?'<span class="role '+(q===g.leader?'chief':'')+'">'+g.visibleRole(q)+'</span>':'')+'<span class="count">▥ '+q.hand.length+(q.trap.length?' · 陷':'')+(q.drug?' · 药':'')+(q.ban?' · 禁':'')+(q.noSlash?' · 封斩':'')+'</span>'+outcome+'<strong>'+q.name+(q===g.dying?'待救援':q.hp?hearts(q):'出局')+'</strong></button>'+detail+'</div>'
 }
 function explain(k){
  if(typeof k==='string')return g.me.skills.find(x=>x.startsWith(k+' '))+(k==='燃志'&&g.me.hp===1?' 仅剩1点体力，若无药将出局。':'')
- if(k===6&&!busy)return '斩 · 范围 '+g.range+'，基础伤害 '+g.power+' 点，本回合剩余 '+g.slashes+' 次。可被避抵消。'
+ if(k===6&&!busy)return '斩 · '+(g.me.h===17?'无视距离':'范围 '+g.range)+'，伤害 '+g.power+' 点，剩余 '+g.slashes+' 次。'+({15:'需两张避抵消。',16:'可弃牌横扫第二人。',17:'可耗2义气发动穿杨。',23:'对方手牌更少时无视防具。'}[g.me.h]||'可被避抵消。')
  return names[k]+' · '+rules[k]
 }
 function render(){
@@ -137,7 +146,7 @@ function render(){
   let invalid=g.invalid(c)
   description=explain(c)
   notice=msg||invalid||(c===10&&target!==null?g.ps[target].name+' · '+fireResult(g.ps[target]):'')
-  actions=(target!==null?'目标 · '+g.ps[target].name:needs()?'请选择对手':names[c]||c)+btn(typeof c==='string'?'发动':'出牌','submit()',true,!!invalid||needs()&&target===null)+btn('取消','cancel()')
+  actions=(target!==null?'目标 · '+g.ps[target].name:needs()?c==='炊饼'?(p.hp<p.max?btn('选自己','aim(0)')+' 或选伤员':'请选择伤员'):'请选择对手':names[c]||c)+btn(typeof c==='string'?'发动':'出牌','submit()',true,!!invalid||needs()&&target===null)+btn('取消','cancel()')
  }else actions=(g.wine?'烈酒 · 伤害 +1':g.silenced?'本回合禁斩':g.banned?'计策已封禁':'请选择手牌')+btn('结束回合','endTurn()',true)
  $('actions').innerHTML=actions;$('notice').innerHTML=description+(notice?'<span>'+notice+'</span>':'')
  trace()
