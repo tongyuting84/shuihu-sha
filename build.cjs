@@ -7,6 +7,6 @@ const app=(read('stage.js')+'\n'+read('app.js')).replaceAll(/assets\/'\+([^']+)\
 if(app.includes('assets/'))throw Error('Unbundled asset')
 const html=read('index.html')
 .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css').replace('assets/14.jpg',images[14])+'</style>')
-.replace('<script src="engine.js"></script><script src="stage.js"></script><script src="app.js"></script>',()=>'<script>const clips='+JSON.stringify(clips)+';const images='+JSON.stringify(images)+';\n'+read('engine.js')+'\n'+app+'</script>')
+.replace('<script src="engine.js"></script><script src="previews.js"></script><script src="stage.js?v=15a"></script><script src="app.js?v=15a"></script>',()=>'<script>const clips='+JSON.stringify(clips)+';const images='+JSON.stringify(images)+';\n'+read('engine.js')+'\n'+app+'</script>')
 new Function(html.split('<script>')[1].split('</script>')[0])
 fs.writeFileSync('../水浒杀-单机版.html',html)

@@ -31,12 +31,20 @@ function results(){
  show('<h2>'+title+'</h2><p>第 '+g.round+' 轮　剩余 '+g.alive.length+' 人</p>'+reveal+g.log.slice(-5).join('<br>')+'<p>'+btn('再战一局','init()',true)+'</p>')
 }
 function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.5 · 24 将　·　37 种牌　·　144 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。武圣转换的斩消耗正常出斩次数。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花，红牌指红桃和方块。蒙汗药只减少下回合的正常摸牌。强买遭拒时追加的斩不占常规次数。林娘子可在两种模式中用红牌救援。武器、防具、进攻坐骑、防御坐骑各一件。进攻坐骑缩短你到别人的距离，防御坐骑增加别人到你的距离。最小距离为1，戴宗神行仍视为1。</p><p class="gold">奇谋妙计</p><p>将计就计逐人结算，能连续反制。「本次放弃」只跳过当前机会，「本张牌不再询问」会跳过这张计策剩余的全部反制机会。未领走的分金牌进入弃牌堆。连环可选自己，每人只连一人，任意一方出局即解除。伤害传导一次后解除，失去体力不触发。点击浑铁禅杖的「两牌化斩」可用两张手牌出斩。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
+function cardArt(k){
+ return typeof previews!=='undefined' && previews[k] || 'assets/'+k+'.jpg'
+}
 function gallery(){
  const list=[...expansion.map((_,i)=>i+48),5,6,7,8,9,10,25,26,27,28,29,30,31,32,11,12,33,34,35,13,36,37,38]
- show('<h2>奇谋妙计 · 37 种牌</h2><p>前 14 种为本次新牌，点牌查看效果。</p><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="assets/'+k+'.jpg" alt="'+names[k]+'">'+names[k]+(k>=48?' ×'+expansion[k-48][2]:'')+'</button>').join('')+'</div>')
+ show('<h2>奇谋妙计 · 37 种牌</h2><p>前 14 种为本次新牌，点牌查看效果。</p><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="'+cardArt(k)+'" alt="'+names[k]+'">'+names[k]+(k>=48?' ×'+expansion[k-48][2]:'')+'</button>').join('')+'</div>')
 }
 function zoomCard(k){
- show('<div class="zoom"><img src="assets/'+k+'.jpg" alt="'+names[k]+'"><p>'+rules[k]+'</p>'+btn('返回图鉴','gallery()')+'</div>')
+ show('<div class="zoom"><img src="'+cardArt(k)+'" alt="'+names[k]+'"><p>'+rules[k]+'</p>'+btn('返回图鉴','gallery()')+'</div>')
+ if(typeof previews==='undefined')return
+ const targetImage=$('modal').querySelector('.zoom img')
+ const full=new Image()
+ full.onload=()=>{if(targetImage.isConnected)targetImage.src=full.src}
+ full.src='assets/'+k+'.jpg'
 }
 function restart(){show('<h2>重新开局？</h2><p>当前对局将结束。</p>'+btn('重新开局','init()',true)+' '+btn('继续对战','modal.close()'))}
 // Keep random draft as the default. A manual choice replaces just one slot.
@@ -161,11 +169,11 @@ function render(){
  $('hero').innerHTML=portrait(p)+chainBadge(p)+'<strong onclick="inspect(0)">'+p.name+'</strong>'+hearts(p)+'<div class="gold">义气 '+p.qi+(p.h===0?' · 隐忍 '+p.marks:'')+'</div><div>'+skills+'</div>'+btn((p.weapon?names[p.weapon]:'徒手')+(p.armor?' · 甲':'')+(p.mount?' · 攻骑':'')+(p.defMount?' · 防骑':''),'inspect(0)')+(p.weapon===57?btn('两牌化斩',"choose('浑铁禅杖')",!busy&&!g.invalid('浑铁禅杖')):'')
  let n=p.hand.length
  $('hand').style.setProperty('--offset',n>5?'min(0px,calc('+50/(n-1)+'vw - '+n/(n-1)+' * var(--w)))':'0px')
- $('hand').innerHTML=p.hand.map((k,i)=>'<button class="card '+(sel===i?'chosen':'')+'" onclick="choose('+i+')" title="'+rules[k]+'"><img draggable="false" src="assets/'+k+'.jpg" alt="'+names[k]+'"></button>').join('')
+ $('hand').innerHTML=p.hand.map((k,i)=>'<button class="card '+(sel===i?'chosen':'')+'" onclick="choose('+i+')" title="'+rules[k]+'"><img draggable="false" src="'+cardArt(k)+'" alt="'+names[k]+'"></button>').join('')
  let actions='',notice=msg,description=''
  $('choices').hidden=!ask
  if(ask){
-  const opts=ask.items.map((v,i)=>typeof v==='number'?'<button class="response" onclick="reply('+i+')"><img src="assets/'+v+'.jpg" alt="'+names[v]+'"><span>'+names[v]+'</span></button>':btn(v,'reply('+i+')')).join('')
+  const opts=ask.items.map((v,i)=>typeof v==='number'?'<button class="response" onclick="reply('+i+')"><img src="'+cardArt(v)+'" alt="'+names[v]+'"><span>'+names[v]+'</span></button>':btn(v,'reply('+i+')')).join('')
   $('choices').innerHTML='<div><h2>'+ask.ask+'</h2>'+(ask.note?'<p class="gold">'+ask.note+'</p>':'')+'<section>'+opts+'</section>'+(ask.optional?btn('放弃','reply(-1)'):'')+'</div>'
   notice='';actions='等待选择'
  }else if(busy)actions=g.over?btn('查看结算','results()'):!p.hp?'已出局 · 观战中':g.actor.name+' · 结算中'

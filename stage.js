@@ -80,7 +80,7 @@ function stageEvent(e){
  if(e.card){
   const [x,y]=pos(e.from??g.turn)
   const el=document.createElement('img')
-  el.className='flying';el.src='assets/'+e.card+'.jpg';el.alt=''
+  el.className='flying';el.src=cardArt(e.card);el.alt=''
   layer.append(el)
   const dx=x-layer.clientWidth*.5,dy=y-layer.clientHeight*.32
   const anim=el.animate([
