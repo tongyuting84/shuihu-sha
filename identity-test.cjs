@@ -45,8 +45,8 @@ console.log(counts)
   assert.equal(p.hp,1);assert.equal(g.visibleRole(g.ps[2]),'未知')
  }
 }
-for(let i=0;i<24;i++){
- const lineup=Array.from({length:5},(_,j)=>(i+j)%24)
+for(let i=0;i<36;i++){
+ const lineup=Array.from({length:5},(_,j)=>(i+j)%36)
  const normal=new Match(lineup)
  for(let k=0;k<5;k++){
   const m=new Match(lineup,roles.slice(k).concat(roles.slice(0,k)))

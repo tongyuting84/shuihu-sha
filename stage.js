@@ -1,5 +1,6 @@
 const quotes=["风雪再大，也挡不住我！","看不得这等事！","你敢喝吗？","风来，雨至！","由本官做主。","皆是兄弟！","好酒！再来一碗！","吃俺铁牛一斧！","正合我意。","想抓我？还早呢！","双刀在手，谁敢当先！","有钱，万事好商量。","老夫自有安排。","弟兄们，随我破阵！","我说了算！","枪出如龙，谁敢当先！","大刀在此，来战！","看箭，百步穿杨！","千里传书，转瞬便到！","嘿，你的钱袋呢？","客官，吃碗酒再走！","热炊饼嘞，趁热吃！","别怕，我来救你。","这条街，听我的！"]
-const voiced=h=>h<15||h>=18
+quotes.push('这口宝刀，谁敢小看！','来，接我一棍！','挡路的，吃我一棒！','且听我弹完这一曲。','双鞭开路，铁骑随我！','钩镰一转，人马俱倒！','这江里，我说了算！','莫慌，老夫有方。','四海豪杰，皆是座上宾。','谁敢欺负我家兄弟！','在京城，谁敢拦我？','军令在此，即刻出兵！')
+const voiced=h=>h<15||h>=18&&h<24
 const preferences={voice:true,fx:true,motion:true}
 try{Object.assign(preferences,JSON.parse(localStorage.getItem('liangshan-av')||'{}'))}catch{}
 const channels={}
@@ -50,7 +51,7 @@ function toggleSetting(k){
  settings()
 }
 function settings(){
- show('<h2>声音与动画</h2>'+Object.entries({fx:'对战音效',voice:'人物语音',motion:'战斗动画'}).map(([k,title])=>'<p>'+btn(title+'　'+(preferences[k]?'开':'关'),"toggleSetting('"+k+"')",preferences[k])+'</p>').join('')+'<p>技能触发时播放台词，每人每轮最多一次。</p>')
+ show('<h2>声音与动画</h2>'+Object.entries({fx:'对战音效',voice:'人物语音',motion:'战斗动画'}).map(([k,title])=>'<p>'+btn(title+'　'+(preferences[k]?'开':'关'),"toggleSetting('"+k+"')",preferences[k])+'</p>').join('')+'<p>有配音的角色触发技能时播放台词，每人每轮最多一次。</p>')
 }
 function previewHero(h){
  unlock();pickHero(h);sound('v'+h,true,true)
@@ -106,5 +107,5 @@ function stageEvent(e){
   box.animate([{filter:'brightness(1)'},{filter:'sepia(.9) brightness(1.8)',translate:'-.6vw 0'},{translate:'.45vw 0'},{translate:'0 0'}],{duration:duration*.48})
   float(victim.id,fallen?'出局':('−'+e.amount+(e.selfHeal?'  自救':'')),fallen?'fallen':'wound')
  }
- if(healed)float(healed.id,'+1','recover')
+ if(healed)float(healed.id,'+'+(e.amount||1),'recover')
 }

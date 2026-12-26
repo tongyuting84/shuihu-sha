@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {Match,heroes}=Function(require('fs').readFileSync('engine.js','utf8')+';return {Match,heroes}')()
-assert.equal(heroes.length,24)
+assert.equal(heroes.length,36)
 function scene(h,k=5){
  const game=new Match([h,k,6,8,10])
  for(const p of game.ps){p.hand=[];p.weapon=0}
@@ -70,4 +70,4 @@ function run(it,choose=()=>0){
  run(g.play('强买',b));assert.equal(b.hp,b.max-1);assert.equal(g.slashes,1)
  g.reset();b.hand=[8];run(g.play('强买',b));assert.deepEqual(a.hand,[9,8])
 }
-console.log('24 heroes / 18 new skills OK')
+console.log('36 heroes / previous expansion OK')

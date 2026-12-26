@@ -12,7 +12,7 @@ const finish=(gen,select=()=>0)=>{
 const lineup=i=>[i,...heroPool().filter(h=>h!==i).slice(0,4)]
 let rounds=0,played=new Set()
 for(let i=0;i<1500;i++){
- const g=new Match(lineup(i%24))
+ const g=new Match(lineup(i%heroes.length))
  let steps=0
  assert.equal(new Set(g.ps.map(p=>p.name)).size,5)
  while(!g.over){

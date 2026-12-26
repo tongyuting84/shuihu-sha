@@ -30,13 +30,13 @@ function results(){
  const reveal=g.identity?g.ps.map(p=>'<p><span class="gold">'+p.role+'</span>　'+p.name+(p.id?'':'（你）')+'　'+(p.hp?'存活':'出局')+'</p>').join(''):''
  show('<h2>'+title+'</h2><p>第 '+g.round+' 轮　剩余 '+g.alive.length+' 人</p>'+reveal+g.log.slice(-5).join('<br>')+'<p>'+btn('再战一局','init()',true)+'</p>')
 }
-function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.5 · 24 将　·　37 种牌　·　144 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。武圣转换的斩消耗正常出斩次数。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花，红牌指红桃和方块。蒙汗药只减少下回合的正常摸牌。强买遭拒时追加的斩不占常规次数。林娘子可在两种模式中用红牌救援。武器、防具、进攻坐骑、防御坐骑各一件。进攻坐骑缩短你到别人的距离，防御坐骑增加别人到你的距离。最小距离为1，戴宗神行仍视为1。</p><p class="gold">奇谋妙计</p><p>将计就计逐人结算，能连续反制。「本次放弃」只跳过当前机会，「本张牌不再询问」会跳过这张计策剩余的全部反制机会。未领走的分金牌进入弃牌堆。连环可选自己，每人只连一人，任意一方出局即解除。伤害传导一次后解除，失去体力不触发。点击浑铁禅杖的「两牌化斩」可用两张手牌出斩。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
+function guide(){show('<h2>梁山夜战 · '+(g.identity?'身份模式':'五人混战')+'</h2><p>V1.6 · 36 将　·　37 种牌　·　144 张　'+btn('查看卡牌图鉴','gallery()',true)+'</p>你是'+g.me.name+'，'+(g.identity?g.me.role+' · '+goals[g.me.role]:'击败其余四人即可获胜。')+'右上角点倍速切换 1×、0.5×、2×。打开战报可暂停结算。点头像或装备栏查看详情。火烧草料场的预告为基础效果，可能被技能改变。<p>金色文字提示当前状态。红色技能可主动发动，每回合限一次。武圣转换的斩消耗正常出斩次数。其他技能自动生效或在时机到来时询问。黑牌指黑桃和梅花，红牌指红桃和方块。蒙汗药只减少下回合的正常摸牌。强买遭拒时追加的斩不占常规次数。林娘子可在两种模式中用红牌救援。顾大嫂可弃两张手牌救援。安道全使用金疮药时治疗2点，包括濒死自救或救人。武器、防具、进攻坐骑、防御坐骑各一件。进攻坐骑缩短你到别人的距离，防御坐骑增加别人到你的距离。最小距离为1，戴宗神行仍视为1。</p><p class="gold">群英荟萃</p><p>史进的奋勇、呼延灼的双鞭按当前体力和武器计算，最多额外出一张斩。铁骑有坐骑即生效，两匹也只加一次。琴韵在反制前触发。仗势由目标选择弃置方式。征讨消耗2点义气，选择两名不同对手，无视距离，不占通常出斩次数，禁斩时不可发动。</p><p class="gold">奇谋妙计</p><p>将计就计逐人结算，能连续反制。「本次放弃」只跳过当前机会，「本张牌不再询问」会跳过这张计策剩余的全部反制机会。未领走的分金牌进入弃牌堆。连环可选自己，每人只连一人，任意一方出局即解除。伤害传导一次后解除，失去体力不触发。点击浑铁禅杖的「两牌化斩」可用两张手牌出斩。调虎离山限制主动使用斩，不影响在决斗或群攻时打出斩。棒打洪教头由目标先出斩。夺取的装备进入手牌。义气初始1点，每轮恢复1点，上限3。隐忍标记另计。</p><p>选择手牌，再按提示选择目标并确认。默认每回合可出一张斩，攻击相邻存活角色。濒死自动用药。你以固定五张手牌与丈八蛇矛先手，首次起手不触发摸牌阶段。此后每回合摸两张，结束最多留五张。换位后按新座次轮到尚未行动的人，第九轮起每轮开始前逆序各受1点伤害。</p>'+rules.map((r,i)=>'<p class="gold">'+names[i]+'　'+r+'</p>').join(''))}
 function cardArt(k){
  return typeof previews!=='undefined' && previews[k] || 'assets/'+k+'.jpg'
 }
 function gallery(){
  const list=[...expansion.map((_,i)=>i+48),5,6,7,8,9,10,25,26,27,28,29,30,31,32,11,12,33,34,35,13,36,37,38]
- show('<h2>奇谋妙计 · 37 种牌</h2><p>前 14 种为本次新牌，点牌查看效果。</p><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="'+cardArt(k)+'" alt="'+names[k]+'">'+names[k]+(k>=48?' ×'+expansion[k-48][2]:'')+'</button>').join('')+'</div>')
+ show('<h2>奇谋妙计 · 37 种牌</h2><p>前 14 种为「奇谋妙计」扩展牌，点牌查看效果。</p><div class="catalog">'+list.map(k=>'<button onclick="zoomCard('+k+')"><img src="'+cardArt(k)+'" alt="'+names[k]+'">'+names[k]+(k>=48?' ×'+expansion[k-48][2]:'')+'</button>').join('')+'</div>')
 }
 function zoomCard(k){
  show('<div class="zoom"><img src="'+cardArt(k)+'" alt="'+names[k]+'"><p>'+rules[k]+'</p>'+btn('返回图鉴','gallery()')+'</div>')
@@ -49,7 +49,11 @@ function zoomCard(k){
 function restart(){show('<h2>重新开局？</h2><p>当前对局将结束。</p>'+btn('重新开局','init()',true)+' '+btn('继续对战','modal.close()'))}
 // Keep random draft as the default. A manual choice replaces just one slot.
 function roster(){
- show('<h2>点将 · 江湖群英</h2><div class="roster">'+[...heroes.keys()].sort((a,b)=>Number(b>=15)-Number(a>=15)).map(h=>btn(heroes[h].name+(h>=15?' · 新':''),'appoint('+h+')',h===picked)).join('')+'</div><p>点选后可查看技能，再决定是否开战。</p>')
+ const group=(start,end)=>'<div class="roster">'+heroes.slice(start,end).map(({name},i)=>{
+  const h=start+i
+  return btn('<span class="medallion" style="background-position:'+h%6*20+'% '+Math.floor(h/6)*20+'%"></span>'+name,'appoint('+h+')',h===picked)
+ }).join('')+'</div>'
+ show('<h2>点将 · '+heroes.length+' 将</h2><h3 class="gold">群英荟萃 · 12 位新将</h3>'+group(newHeroStart)+'<h3 class="gold">江湖群英 · '+newHeroStart+' 将</h3>'+group(0,newHeroStart))
 }
 function appoint(h){
  if(!draft.includes(h))draft[0]=h
@@ -84,7 +88,7 @@ function card(){return typeof sel==='string'?sel:g.me.hand[sel]}
 function needs(){return g.needs(card())}
 function inspect(id){
  let p=g.ps[id]
- show('<div style="width:30%;aspect-ratio:1;float:left;margin-right:4%;background:url(assets/'+p.img+'.jpg) center 10%/140%;border:2px solid #dba95f"></div><h2>'+p.name+'　'+hearts(p)+'</h2>'+(g.identity?'身份 · '+g.visibleRole(p)+'<p></p>':'')+'本局技能 · '+p.skills.join('<br>')+'<p>义气 '+p.qi+(p.h===0?'　隐忍 '+p.marks:'')+(p.trap.length?'　陷害待揭':'')+(p.noSlash||p===g.actor&&g.silenced?'　禁斩':'')+(p.link?'　连环 · '+p.link.name:'')+(p.skipDraw?'　跳过摸牌':p.drug?'　下回合少摸一张':'')+(p.ban||p===g.actor&&g.banned?'　封禁':'')+'</p>'+ '<p>'+(voiced(p.h)?btn('试听台词',"sound('v"+p.h+"',true,true)"):'台词')+'　'+quotes[p.h]+'</p>'+'<p>手牌 '+p.hand.length+'　'+(p.hp?'距离 '+g.distance(g.me,p):'已出局')+'</p>'+['weapon','armor','mount','defMount'].map(slot=>'<p class="equipDetail">'+(slot==='weapon'?'武器':slot==='armor'?'防具':slot==='mount'?'进攻坐骑':'防御坐骑')+'　'+(p[slot]?names[p[slot]]+' · '+rules[p[slot]]:'无')+'</p>').join(''))
+ show('<div style="width:30%;aspect-ratio:1;float:left;margin-right:4%;background:url(assets/'+p.img+'.jpg) center 10%/140%;border:2px solid #dba95f"></div><h2>'+p.name+'　'+hearts(p)+'</h2>'+(g.identity?'身份 · '+g.visibleRole(p)+'<p></p>':'')+'本局技能 · '+p.skills.join('<br>')+'<p>义气 '+p.qi+(p.h===0?'　隐忍 '+p.marks:'')+(p.trap.length?'　陷害待揭':'')+(p.noSlash||p===g.actor&&g.silenced?'　禁斩':'')+(p.link?'　连环 · '+p.link.name:'')+(p.skipDraw?'　跳过摸牌':p.drug?'　下回合少摸一张':'')+(p.ban||p===g.actor&&g.banned?'　封禁':'')+'</p>'+ '<p>'+(voiced(p.h)?btn('试听台词',"sound('v"+p.h+"',true,true)"):'台词')+'　'+quotes[p.h]+'</p>'+'<p>手牌 '+p.hand.length+'　'+(p.hp?'距离 '+g.distance(g.me,p)+'　攻击范围 '+(p.h===17?'不限':range(p)):'已出局')+'</p>'+['weapon','armor','mount','defMount'].map(slot=>'<p class="equipDetail">'+(slot==='weapon'?'武器':slot==='armor'?'防具':slot==='mount'?'进攻坐骑':'防御坐骑')+'　'+(p[slot]?names[p[slot]]+' · '+rules[p[slot]]:'无')+'</p>').join(''))
 }
 function choose(i){
  if(busy||g.over)return
@@ -155,7 +159,8 @@ function seat(q){
 function explain(k){
  if(k==='浑铁禅杖')return rules[57]
  if(typeof k==='string')return g.me.skills.find(x=>x.startsWith(k+' '))+(k==='燃志'&&g.me.hp===1?' 仅剩1点体力，若无药将出局。':'')
- if(k===6&&!busy)return '斩 · '+(g.me.h===17?'无视距离':'范围 '+g.range)+'，伤害 '+(g.power+Number(g.me.weapon===56&&target!==null&&!equipment(g.ps[target]).length&&!g.used.has('朴刀0')))+' 点，剩余 '+g.slashes+' 次。'+({15:'需两张避抵消。',16:'可弃牌横扫第二人。',17:'可耗2义气发动穿杨。',23:'对方手牌更少时无视防具。'}[g.me.h]||'可被避抵消。')
+ if(k===7&&g.me.h===31)return '金疮药 · 妙手可恢复2点体力，不超过上限。'
+ if(k===6&&!busy)return '斩 · '+(g.me.h===17?'无视距离':'范围 '+g.range)+'，伤害 '+(g.power+Number(g.me.weapon===56&&target!==null&&!equipment(g.ps[target]).length&&!g.used.has('朴刀0'))+Number(g.me.h===29&&target!==null&&mounted(g.ps[target])))+' 点，剩余 '+g.slashes+' 次。'+({15:'需两张避抵消。',16:'可弃牌横扫第二人。',17:'可耗2义气发动穿杨。',23:'对方手牌更少时无视防具。',24:'宝刀无视防具。',25:g.me.hp<=2?'奋勇已生效。':'龙纹增加攻击范围。',26:!g.used.has('斩')&&g.me.hand.length>=3?'可再弃两牌发动霹雳。':'',28:g.me.weapon?'双鞭已生效。':'',29:'钩镰对有坐骑者伤害加1。'}[g.me.h]||'可被避抵消。')
  return names[k]+' · '+rules[k]
 }
 function render(){
@@ -181,7 +186,7 @@ function render(){
   let invalid=g.invalid(c)
   description=explain(c)
   notice=msg||invalid||(c===10&&target!==null?g.ps[target].name+' · '+fireResult(g.ps[target]):'')
-  actions=(target!==null?'目标 · '+g.ps[target].name:needs()?c===50?(p.link?'选择第一人':btn('连自己','aim(0)')+' 或选对手'):c==='炊饼'?(p.hp<p.max?btn('选自己','aim(0)')+' 或选伤员':'请选择伤员'):'请选择对手':names[c]||c)+btn(typeof c==='string'?'发动':'出牌','submit()',true,!!invalid||needs()&&target===null)+btn('取消','cancel()')
+  actions=(target!==null?'目标 · '+g.ps[target].name:needs()?c===50?(p.link?'选择第一人':btn('连自己','aim(0)')+' 或选对手'):(c==='炊饼'||c==='回春')?(p.hp<p.max?btn('选自己','aim(0)')+' 或选伤员':'请选择伤员'):c==='征讨'?'选择第一位对手':'请选择对手':names[c]||c)+btn(typeof c==='string'?'发动':'出牌','submit()',true,!!invalid||needs()&&target===null)+btn('取消','cancel()')
  }else actions=(g.wine?'烈酒 · 伤害 +1':g.silenced?'本回合禁斩':g.banned?'计策已封禁':'请选择手牌')+btn('结束回合','endTurn()',true)
  $('actions').innerHTML=actions;$('notice').innerHTML=description+(notice?'<span>'+notice+'</span>':'')
  trace()
