@@ -20,7 +20,7 @@ for(let i=0;i<1500;i++){
   if(++steps>500)throw Error(JSON.stringify([move,g.actor]))
   if(move)played.add(move[0])
   finish(move?g.play(...move):g.next(),e=>e.optional&&Math.random()<.25?-1:0)
-  assert.equal(g.deck.length+g.bin.length+g.ps.reduce((a,p)=>a+p.hand.length+p.trap.length+!!p.weapon+!!p.armor+!!p.mount,0),112)
+  assert.equal(g.deck.length+g.bin.length+g.ps.reduce((a,p)=>a+p.hand.length+p.trap.length+!!p.weapon+!!p.armor+!!p.mount+!!p.defMount,0),144)
   for(const p of g.ps)assert(p.hp>=0&&p.hp<=p.max)
  }
  rounds+=g.round

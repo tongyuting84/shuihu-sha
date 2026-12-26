@@ -7,6 +7,14 @@ const code=fs.readFileSync('../水浒杀-单机版.html','utf8').split('<script>
 eval(code+'\n'+`
 ;(async()=>{
  let seen=new Set
+ gallery()
+ assert.equal(($('modal').querySelector('article').innerHTML.match(/zoomCard/g)||[]).length,37)
+ for(let i=48;i<=61;i++){
+  zoomCard(i);assert(images[i].length>5000)
+  assert($('modal').querySelector('article').innerHTML.includes(rules[i]))
+ }
+ for(let id of ['chain','bow','hoof','counter'])assert(clips[id].length>5000)
+ $('modal').close()
  for(let j=0;j<90;j++){
  init();setMode(j<45);assert.equal(new Set(draft).size,3);assert(!$('candidates').innerHTML.includes('undefined'))
  roster();assert($('modal').querySelector('article').innerHTML.includes('镇关西'))

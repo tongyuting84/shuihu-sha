@@ -27,7 +27,7 @@ for(let i=0;i<1500;i++){
   assert(++n<500)
   let move=g.actor.hp&&g.ai()
   finish(move?g.play(...move):g.next())
-  assert.equal(g.deck.length+g.bin.length+g.ps.reduce((a,p)=>a+p.hand.length+p.trap.length+!!p.weapon+!!p.armor+!!p.mount,0),112)
+  assert.equal(g.deck.length+g.bin.length+g.ps.reduce((a,p)=>a+p.hand.length+p.trap.length+!!p.weapon+!!p.armor+!!p.mount+!!p.defMount,0),144)
  }
  counts[g.winner]=(counts[g.winner]||0)+1
 }

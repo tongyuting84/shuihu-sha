@@ -62,7 +62,7 @@ function stageEvent(e){
  }
  const victim=g.ps[e.hit],healed=g.ps[e.heal]
  const fallen=victim&&!victim.hp
- const cue=fallen?'drum':victim?'impact':healed?'jade':e.card===5?'dodge':e.card===6?'steel':speaker?'drum':e.card?'card':null
+ const cue=e.fx||({48:'counter',49:'steel',50:'chain',51:'drum',52:'jade',53:'jade',54:'jade',55:'dodge',56:'steel',57:'chain',58:'bow',59:'counter',60:'hoof',61:'hoof'})[e.card]||(fallen?'drum':victim?'impact':healed?'jade':e.card===5?'dodge':e.card===6?'steel':speaker?'drum':e.card?'card':null)
  if(cue)sound(cue)
  if(!preferences.motion||!document.createElement||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return
  const layer=$('stage')
@@ -90,6 +90,15 @@ function stageEvent(e){
    {transform:'scale(.9) translateY(8%)',opacity:0}
   ],{duration,easing:'ease-out'})
   anim.onfinish=()=>el.remove()
+ }
+ if(e.card===48&&!e.reveal)float(e.to,'反制','ability')
+ if(e.card===55&&!e.reveal)float(e.from,'疑兵','ability')
+ if(e.fx==='chain'||e.fx==='bow'){
+  const [x,y]=pos(e.from),[u,v]=pos(e.to)
+  const spark=document.createElement('div')
+  spark.className='spark';spark.style.left=x+'px';spark.style.top=y+'px';layer.append(spark)
+  const travel=spark.animate([{transform:'translate(0,0)',opacity:1},{transform:'translate('+(u-x)+'px,'+(v-y)+'px)',opacity:0}],{duration:duration*.85,easing:'ease-out'})
+  travel.onfinish=()=>spark.remove()
  }
  if(speaker)float(speaker.id,speaker.skills.map(s=>s.split(' ')[0]).find(n=>e.msg.includes(n)),'ability')
  if(victim){

@@ -103,3 +103,23 @@ nav button{padding:.6vw .8vw}
 .roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}
 .roster button{font-size:inherit;padding:.5em .2em}
 @media(max-aspect-ratio:1/1){#modeHint{display:none}.intro{gap:.5vw;left:2%;right:2%}.intro button{font-size:2.6vw;padding:.5em}}
+#links{filter:drop-shadow(0 1px 2px #000);opacity:.86}
+#links g{animation:lock-in .55s ease-out}
+@keyframes lock-in{from{opacity:.2;filter:brightness(3)}to{opacity:1;filter:brightness(1)}}
+.spark{position:absolute;width:1vw;height:1vw;border-radius:50%;background:#ffefae;box-shadow:0 0 1vw .6vw #ffa325}
+.linked,.noDraw{position:absolute;left:3%;top:54%;color:#ffe3a0;background:#271c11ed;border:1px solid #e6bb63;padding:.1em .35em;font-size:min(1.2vw,2.4vh);border-radius:.35em;z-index:1}
+.noDraw{top:36%;color:#ffbca4;background:#471608}
+.legal:not(.target){outline:2px solid #84e8d7;outline-offset:3px}
+.loadout:has(span:nth-child(4)) span:nth-child(3){grid-column:auto}
+.loadout:has(span:nth-child(4)) span:nth-child(4){color:#afd7ff}
+#hero button{font-size:min(1.1vw,2.1vh);padding:.42em .55em}
+#choices h2{margin-bottom:.6em}
+#choices .gold{line-height:1.7}
+.intro button{white-space:nowrap}
+@media(orientation:portrait){.intro button{padding:.8em .55em;font-size:2.5vw}.intro{gap:.3vw}.intro h1{font-size:6vw}}
+@media(prefers-reduced-motion:reduce){#links g{animation:none}}
+#hero:has(>button:nth-last-child(2))>button{font-size:min(1vw,1.9vh);padding:.35em .75em}
+#hero .linked,#hero .noDraw{pointer-events:none}
+#links{z-index:0}
+#choices button:first-child:not(.response){color:#ffe09a}
+@media(orientation:portrait){.catalog{grid-template-columns:repeat(2,1fr)}dialog{width:91vw}.intro{letter-spacing:0}}
