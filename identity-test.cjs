@@ -21,7 +21,8 @@ for(let mask=0;mask<32;mask++){
 }
 const counts={}
 for(let i=0;i<1500;i++){
- const g=new Match(heroPool().slice(0,5),shuffle(roles.slice()))
+ const g=new Match(heroPool().slice(0,5),shuffle(roles.slice()),['easy','normal','hard'][i%3])
+ finish(g.begin())
  let n=0
  while(!g.over){
   assert(++n<500)

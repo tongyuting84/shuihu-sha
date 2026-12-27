@@ -54,7 +54,7 @@ dialog{width: min(68vw,780px);max-height:85dvh;background:#0a2022;color:#f9e8ba;
 #details,#choices>div{background:linear-gradient(135deg,#173233fa,#051414fa);border:4px double #d1ab65;box-shadow:0 12px 32px #0008;border-radius:.7vw;padding:1.6vw}
 #details{width:24vw;font-size:min(1.36vw,3.1vh);line-height:1.65}
 #details h2{margin:0;border-bottom:1px solid #b89255;padding-bottom:.6em}
-#details p{min-height:5em}
+#details p{margin:.65em 0}
 #details button{width:100%;font-size:1.6vw}
 #choices{z-index:10;background:#020f16ad;text-align:center}
 #choices>div{max-width:93vw;max-height:95%;overflow:auto}
@@ -98,7 +98,26 @@ body:has(#draft:not([hidden])) aside{display:none}
 @keyframes rise{0%{opacity:0;transform:scale(1.55)}18%{opacity:1;transform:scale(1)}72%{opacity:1;transform:translateY(-.22em)}100%{opacity:0;transform:translateY(-.8em)}}
 .quote{font-size:.92em;text-align:center;margin:.6em 0;color:#f9d585}
 nav button{padding:.6vw .8vw}
-#details{max-height:80dvh;overflow:auto}
+#details{max-height:min(80dvh,54vw);overflow:auto}
+#difficulty{border-top:1px solid #b892558c;padding-top:.55em;margin:.7em 0}
+.level-head{display:flex;justify-content:space-between;align-items:center;color:#fce6b3;font-size:.95em}
+.level-head strong{font-weight:inherit;color:#f0c36f;letter-spacing:.09em}
+.level-tabs{display:flex;gap:.36em;margin:.38em 0}
+#details .level-tabs button{padding:.32em .15em;font-size:1em;line-height:1.55;color:#c5d4c9;box-shadow:none;border-color:#8e825e;background:#061718aa;letter-spacing:.12em}
+#details .level-tabs button[aria-pressed=true]{color:#291704;text-shadow:0 1px #ffeeab66;background:linear-gradient(#fcdf9a,#ce9c4a);border-color:#ffe5a8;box-shadow:inset 0 0 0 2px #b1833d}
+.level-tip{font-size:.85em;text-align:center;color:#bcd1c7}
+@media(orientation:landscape){
+ #details{padding:min(1.35vw,2.1dvh);font-size:min(1.32vw,2.85dvh)}
+ #details h2{padding-bottom:.32em}
+ #details>button{font-size:min(1.6vw,3.6dvh);padding:.4em}
+}
+@media(orientation:portrait){
+ #draft{overflow-y:auto;justify-content:safe center;padding-top:max(9dvh,14vw);gap:3vw}
+ #candidates,#details{flex:none}
+ #details{max-height:none;padding:3vw}
+ .intro{top:2.5dvh}
+ #details .level-tabs button{padding:.5em .15em}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}
 .roster button{font-size:inherit;padding:.5em .2em}

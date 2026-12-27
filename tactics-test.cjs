@@ -17,7 +17,8 @@ function scene(){
 }
 {
  const g=new Match([5,6,10,8,2])
- const cards=g.deck.concat(...g.ps.map(p=>p.hand),g.me.weapon)
+ assert(g.ps.every(p=>p.hand.length===4&&!p.weapon&&!p.armor&&!p.mount&&!p.defMount))
+ const cards=g.deck.concat(...g.ps.map(p=>p.hand))
  assert.equal(cards.length,144);assert.equal(new Set(cards).size,37)
  for(let [i,[name,rank,count]] of expansion.entries()){
   assert.equal(cards.filter(c=>c===48+i).length,count)

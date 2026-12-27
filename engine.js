@@ -88,18 +88,30 @@ const goals={
  暗探:'先除掉其余三人，最后击败寨主，独自存活。'
 }
 const team=role=>role==='义士'?'寨主':role
+const skillCosts={回春:1,好客:1,仗势:1,炊饼:2,蒙汗药:1,传书:1,拔柳:2,挑唆:2,封禁:2,呼风:1,毒酒:1,疏财:1,套索:1,收买:1,陷害:1}
+const gifts=['好客','传书','疏财']
+const heals=['炊饼','回春']
+const attacks=[6,'武圣','浑铁禅杖']
+const defenses=[5,7,48,55]
+const levels={
+ easy:{name:'简单',title:'初入江湖',tip:'按手牌顺序出招，较少配合'},
+ normal:{name:'普通',title:'绿林好汉',tip:'善用装备和技能，判断敌友'},
+ hard:{name:'困难',title:'梁山豪杰',tip:'留牌防守，伺机拆甲连攻'}
+}
+const levelOf=key=>Object.hasOwn(levels,key)?key:'normal'
 class Match{
- constructor(lineup,identities=null){
+ constructor(lineup,identities=null,difficulty='normal'){
+  this.difficulty=levelOf(difficulty)
   this.ps=lineup.map((h,id)=>({...heroes[h],h,id,hp:heroes[h].max,hand:[],armor:0,weapon:0,mount:0,defMount:0,link:null,skipDraw:false,guard:0,qi:1,marks:0,used:{},trap:[],ban:false}))
   this.identity=!!identities
   this.ps.forEach((p,i)=>{p.role=identities?.[i];p.trust=0})
   this.leader=this.ps.find(p=>p.role==='寨主')
   if(this.identity){this.leader.max++;this.leader.hp=this.leader.max}
   this.order=this.ps.slice()
-  this.deck=shuffle([15,31,7,5,5,5,2,2,3,2,3,2,3,2,3,2,2,2,2,2,2,2,2].flatMap((n,i)=>Array(n).fill(i<9?i+5:i+16)).concat(expansion.flatMap((entry,i)=>Array(entry[2]).fill(i+48))))
+  // Shuffle all 144 cards together, including the six formerly reserved for seat 0.
+  this.deck=shuffle([16,32,8,6,6,5,3,2,3,2,3,2,3,2,3,2,2,2,2,2,2,2,2].flatMap((n,i)=>Array(n).fill(i<9?i+5:i+16)).concat(expansion.flatMap((entry,i)=>Array(entry[2]).fill(i+48))))
   this.bin=[];this.round=1;this.turn=0;this.log=[];this.done=new Set()
-  this.me.hand=[5,6,7,8,9];this.me.weapon=11
-  for(let p of this.ps.slice(1))this.draw(p,4)
+  for(const p of this.ps)this.draw(p,4)
   this.reset()
  }
  // Re-evaluate conditional bonuses when a weapon or HP changes mid-turn.
@@ -107,6 +119,8 @@ class Match{
  get slashes(){return Math.max(0,this.baseSlashes+this.slashBonus)}
  set slashes(n){this.baseSlashes=n-this.slashBonus}
  reset(){this.baseSlashes=1;this.wine=false;this.used=new Set();this.lost=false;this.silenced=this.actor.noSlash;this.actor.noSlash=false;this.banned=this.actor.ban;this.actor.ban=false}
+ get hard(){return this.difficulty==='hard'}
+ get easy(){return this.difficulty==='easy'}
  get me(){return this.ps[0]}
  get actor(){return this.ps[this.turn]}
  get alive(){return this.order.filter(p=>p.hp>0)}
@@ -129,21 +143,51 @@ class Match{
   const weight=b===this.leader?3:Math.sign(b.trust)*Math.min(1.5,Math.abs(b.trust)/2)
   a.trust=Math.max(-6,Math.min(6,a.trust+(help?weight:-weight)))
  }
+ // A decision can see its own role, the public leader and public actions.
+ // During rescue the dying player is already absent from this.alive.
  threat(a,b){
   if(!this.identity)return 0
   if(b===this.leader){
-   if(a.role==='反贼')return 6
-   if(a.role==='暗探'&&this.alive.length===2)return 9
+   if(a.role==='反贼')return this.hard?12:this.easy?1:6
+   if(a.role==='暗探'&&!this.alive.some(p=>p!==a&&p!==b))return 12
    return -10
   }
-  if(a.role==='暗探')return this.leader.hp<=2?-b.trust:b.trust*.55
-  return a.role==='反贼'?b.trust:-b.trust
+  // A live duel against the leader cannot contain a surviving guard.
+  if(this.hard&&a===this.leader&&this.alive.length===2&&b.hp>0)return 9
+  if(this.easy)return 0
+  if(a.role==='暗探'){
+   if(!this.hard)return this.leader.hp<=2?-b.trust:b.trust*.55
+   const rivals=others(this,a).filter(p=>p!==this.leader)
+   if(!rivals.length||rivals.length===1&&rivals[0]===b)return 9
+   // Keep the leader alive. When safe, weaken whichever camp is stronger.
+   const strength=p=>p.hp+Math.min(5,p.hand.length)*.4+(p.armor?1:0)
+   const balance=rivals.reduce((n,p)=>n+Math.sign(p.trust)*strength(p),strength(this.leader))
+   const defend=this.leader.hp<=2||balance<=0
+   return (defend?-1:1)*b.trust+strength(b)*.25
+  }
+  // There is only one guard. The guard knows all non-leaders are opponents.
+  if(this.hard&&a.role==='义士')return Math.max(1,-b.trust)
+  const trust=a.role==='反贼'?b.trust:-b.trust
+  return this.hard?trust*1.35:trust
+ }
+ ally(a,b){return a===b||this.threat(a,b)<-1}
+ enemyTarget(a,b){
+  if(a===b)return false
+  if(!this.hard)return this.threat(a,b)>-8
+  return !this.ally(a,b)
+ }
+ safeHit(a,b){
+  if(!this.enemyTarget(a,b))return false
+  if(!b.link||!this.ally(a,b.link))return true
+  // A link to oneself must not block both players from acting in a duel.
+  return b.link===a&&(this.alive.length===2||a.hp>2)
  }
  *rescue(p){
   for(const q of this.alive){
    const canSave=c=>this.identity&&c===7||q.h===22&&red(c)
    while(p.hp<=0){
     if(q.id&&!(this.threat(q,p)<=-2&&(q.hp>1||p===this.leader)))break
+    if(q.id&&this.easy&&q.role!=='义士')break
     const guard=q.h===33&&q.hand.length>=2, normal=q.hand.some(canSave)
     if(!normal&&!guard)break
     let pair=guard&&!normal
@@ -168,7 +212,37 @@ class Match{
  draw(p,n){this.replenish(n);while(n--&&this.deck.length)p.hand.push(this.deck.pop())}
  remove(p,k){if(p[k])this.bin.push(p[k]);p[k]=0}
  fireSlot(p){return p.weapon?'weapon':p.armor?'armor':p.mount?'mount':p.defMount?'defMount':null}
- value(p,c){if(c===48||c===55)return 8;if(c>=25)return slotOf(c)?(p[slotOf(c)]?1:5):c===28?8:6;return ({5:6,6:5,7:9,8:p.h===6?6:2,9:9,10:7,11:p.weapon?1:3,12:p.weapon?1:4,13:p.armor?1:5})[c]}
+ // Discard the cheapest legal card. A last copy can be worth more than duplicates.
+ value(p,c){
+  if(this.hard){
+   // In a duel, an unused link or a borrowed blade cannot set up a second foe.
+   if(this.alive.length===2&&[49,50,53].includes(c))return 1
+   if(c===7)return p.hp<=2?16:12
+   if(c===5)return p.hand.filter(k=>k===5).length<2?11:6
+   if(c===48)return 10
+   if(c===55)return 9
+   if(c===6&&this.actor===p&&this.slashes&&!this.silenced)return 7
+  }
+  if(c===48||c===55)return 8;if(c>=25)return slotOf(c)?(p[slotOf(c)]?1:5):c===28?8:6;return ({5:6,6:5,7:9,8:p.h===6?6:2,9:9,10:7,11:p.weapon?1:3,12:p.weapon?1:4,13:p.armor?1:5})[c]}
+ // Optional costs must leave a reserve. Forced losses and rescue stay legal.
+ reserve(p,c,hand){
+  if(defenses.includes(c))return true
+  if(this.actor!==p||this.silenced||!this.slashes)return false
+  if(c===6)return true
+  return c===8&&!this.wine&&!this.used.has('烈酒')&&hand.includes(6)
+ }
+ spare(p,n,filter=()=>true,hand=p.hand){
+  const keep=new Set()
+  let count=0
+  for(const c of hand){
+   if(this.reserve(p,c,hand)&&!keep.has(c)){keep.add(c);continue}
+   if(filter(c))count++
+  }
+  return count>=n
+ }
+ spend(p,n,filter){
+  return !p.id||!this.hard||this.spare(p,n,filter)
+ }
  *option(p,title,items,auto=0,optional=false){
   if(!items.length)return -1
   if(p.id)return auto
@@ -180,7 +254,15 @@ class Match{
   if(ids.length<n)return false
   const chosen=[]
   while(chosen.length<n){
-   const best=ids.reduce((a,b)=>this.value(p,p.hand[a])<=this.value(p,p.hand[b])?a:b)
+   const price=i=>{
+    const c=p.hand[i]
+    if(this.hard&&this.reserve(p,c,p.hand)){
+     if(ids.some(j=>j!==i&&p.hand[j]===c))return 5
+     return this.value(p,c)+(defenses.includes(c)?10:8)
+    }
+    return this.value(p,c)
+   }
+   const best=ids.reduce((a,b)=>price(a)<=price(b)?a:b)
    const k=yield* this.option(p,title+(n>1?' · '+(chosen.length+1)+' / '+n:''),ids.map(i=>p.hand[i]),ids.indexOf(best),optional)
    if(k<0)return false
    chosen.push(ids.splice(k,1)[0])
@@ -189,6 +271,7 @@ class Match{
   return true
  }
  *pick(p,title,list,optional=false,prefer=null){
+  if(p.id&&this.hard&&optional&&!prefer)list=list.filter(q=>this.safeHit(p,q))
   let best=prefer||list.slice().sort((a,b)=>this.threat(p,b)-this.threat(p,a)+a.hp-b.hp||a.hand.length-b.hand.length)[0]
   const k=yield* this.option(p,title,list.map(q=>q.name+' · '+q.hp+'血'),list.indexOf(best),optional)
   return list[k]
@@ -222,7 +305,7 @@ class Match{
  *hurt(p,n,src,redirect=false,pierce=false,kind='normal'){
   if(!p.hp||this.over)return 0
   let lu=this.alive.find(x=>x.h===1&&x.used.save!==this.round&&this.distance(x,p)===1)
-  if(!redirect&&lu&&(yield* this.yes(lu,'不平 · 替'+p.name+'承担'+n+'点伤害并摸一张牌',lu!==src&&lu.hp>n&&n===1&&this.alive.length>2&&(!this.identity||this.threat(lu,p)<-1)))){
+  if(!redirect&&lu&&(yield* this.yes(lu,'不平 · 替'+p.name+'承担'+n+'点伤害并摸一张牌',lu!==src&&lu.hp>n&&n===1&&this.alive.length>2&&this.ally(lu,p)))){
    lu.used.save=this.round;this.observe(lu,p,true);yield {msg:'鲁智深发动不平，替'+p.name+'挡下伤害'}
    const hit=yield* this.hurt(lu,n,src,true,false,kind);if(lu.hp)this.draw(lu,1);return hit
   }
@@ -240,7 +323,7 @@ class Match{
   }
   if(!n)return 0
   let hit=0
-  if(!redirect&&p.h===11&&p.used.blame!==this.round&&p.hand.length>=2){
+  if(!redirect&&p.h===11&&p.used.blame!==this.round&&p.hand.length>=2&&(n>=p.hp||this.spend(p,2))){
    const q=yield* this.pick(p,'嫁祸 · 选择转移1点伤害的目标',others(this,p),true)
    if(q&&(yield* this.pay(p,2,'嫁祸 · 弃两张手牌',()=>true,true))){
     p.used.blame=this.round;n--;yield {msg:'西门庆嫁祸给'+q.name};hit=yield* this.hurt(q,1,src,true,false,kind)
@@ -277,7 +360,7 @@ class Match{
   if(p.hp&&p.h===20&&src?.hp&&src!==p&&src.hand.length&&p.used.inn!==this.round){
    p.used.inn=this.round;yield* this.steal(p,src,'黑店')
   }
-  if(!this.over&&p.hp&&p.h===7&&src?.hp&&p!==src&&p.used.ret!==this.round&&
+  if(!this.over&&p.hp&&p.h===7&&src?.hp&&p!==src&&(!p.id||!this.hard||this.safeHit(p,src))&&p.used.ret!==this.round&&
     (yield* this.respond(p,'怒返 · 对'+src.name+'出斩','不反击'))){
    p.used.ret=this.round;yield {msg:'李逵发动怒返',from:p.id,to:src.id};yield* this.strike(p,src,1)
   }
@@ -340,17 +423,17 @@ class Match{
   yield {msg:b.name+(card===5?' 打出避':' 发动'+(b.h===30?'潜水':'轻身')+'，将'+names[card]+'当避'),card:5,from:b.id}
   if(b.h===30){this.draw(b,1);yield {msg:'张顺发动浪击，摸一张牌'}}
   }
-  if(b.h===9&&(yield* this.pay(b,1,'回射 · 弃一张牌对'+a.name+'造成1点伤害',()=>true,true))){
+  if(b.h===9&&this.spend(b,1)&&(!b.id||!this.hard||this.safeHit(b,a))&&(yield* this.pay(b,1,'回射 · 弃一张牌对'+a.name+'造成1点伤害',()=>true,true))){
    yield {msg:'燕青发动回射'};yield* this.hurt(a,1,b)
   }
   if(scheme||!a.hp||!b.hp||this.over)return 0
-  if(a.weapon===33&&(yield* this.pay(a,2,'双板斧 · 弃两张手牌追加1点伤害',()=>true,true))){
+  if(a.weapon===33&&this.spend(a,2)&&(yield* this.pay(a,2,'双板斧 · 弃两张手牌追加1点伤害',()=>true,true))){
    yield {msg:a.name+' 发动双板斧'};return yield* this.hurt(b,1,a)
   }
   if(a.h===14&&!this.used.has('斗狠')&&(yield* this.yes(a,'斗狠 · 你与'+b.name+'各失去1点体力',a.hp>1&&a.hp>=b.hp))){
    this.used.add('斗狠');yield {msg:'蒋门神发动斗狠'};this.pairedLoss=true;yield* this.loss(a,1);yield* this.loss(b,1,false,a);this.pairedLoss=false
   }
-  if(a.hp&&b.hp&&!this.over&&!again&&a.weapon===12&&(yield* this.pay(a,1,'水磨禅杖 · 弃一张牌追击',()=>true,true))){
+  if(a.hp&&b.hp&&!this.over&&!again&&a.weapon===12&&this.spend(a,1)&&(yield* this.pay(a,1,'水磨禅杖 · 弃一张牌追击',()=>true,true))){
    yield {msg:a.name+' 挥杖追击',from:a.id,to:b.id};return yield* this.strike(a,b,1,true)
   }
   return 0
@@ -447,13 +530,15 @@ class Match{
    yield* this.slash(a,b);return
   }
   if(s==='征讨'){
-   const list=others(this,a).filter(q=>q!==b&&(!a.id||this.threat(a,q)>-1))
+   const list=others(this,a).filter(q=>q!==b&&(!a.id||(this.hard?this.safeHit(a,q):this.threat(a,q)>-1)))
    t=yield* this.pick(a,'征讨 · 另选一人，与'+b.name+'各受一斩',list,true)
    if(!t)return
    a.qi-=2
   }
   if(['挑唆','呼风'].includes(s)){
-   t=yield* this.pick(a,s+' · '+(s==='呼风'?'与'+b.name+'交换座位':'让'+b.name+'攻击谁'),others(this,a).filter(x=>x!==b),true)
+   const list=others(this,a).filter(x=>x!==b)
+   const prefer=a.id&&this.hard&&s==='呼风'?this.swapTarget(a):null
+   t=yield* this.pick(a,s+' · '+(s==='呼风'?'与'+b.name+'交换座位':'让'+b.name+'攻击谁'),list,true,prefer)
    if(!t)return
   }
   if(['夜盗','拔柳','收买','套索'].includes(s)){
@@ -461,7 +546,7 @@ class Match{
    key=slots.length===1?slots[0]:slots[yield* this.option(a,s+' · 选择装备',slots.map(k=>b[k]),0,true)]
    if(!key)return
   }
-  let cost=({回春:1,好客:1,仗势:1,炊饼:2,蒙汗药:1,传书:1,拔柳:2,挑唆:2,封禁:2,呼风:1,毒酒:1,疏财:1,套索:1,收买:1,陷害:1})[s]
+  const cost=skillCosts[s]
   let dest=s==='陷害'?b.trap:['好客','传书','疏财','收买','毒酒'].includes(s)?b.hand:this.bin
   let filter=s==='回春'?red:['蒙汗药','毒酒','呼风'].includes(s)||s==='陷害'&&a.id&&a.hand.some(black)?black:()=>true
   if(cost&&!(yield* this.pay(a,cost,s+' · '+(dest===this.bin?'弃置':s==='陷害'?'暗置':'交出')+cost+'张牌',filter,true,dest)))return
@@ -482,7 +567,7 @@ class Match{
   if(s==='回春'){b.hp++;yield {heal:b.id,msg:b.name+'恢复1点体力'}}
   if(s==='好客'){a.qi=Math.min(3,a.qi+1);yield {msg:b.name+'获得一张手牌，柴进当前义气'+a.qi}}
   if(s==='倾城'){
-   const give=!b.id||b.hand.some(c=>slashCard(b,c))&&b.hand.some(c=>red(c)&&c!==7)
+   const give=!b.id||this.spend(b,1,red)&&b.hand.some(c=>slashCard(b,c))&&b.hand.some(c=>red(c)&&c!==7)
    if(give&&(yield* this.pay(b,1,'倾城 · 交给李师师一张红牌，放弃则下回合禁斩',red,true,a.hand))){
     yield {msg:b.name+'交给李师师一张红牌'}
    }else{b.noSlash=true;yield {msg:b.name+'下回合不能使用斩'}}
@@ -501,7 +586,7 @@ class Match{
   if(s==='蒙汗药'){b.drug=true;yield {msg:b.name+'下回合少摸一张牌'}}
   if(s==='炊饼'){b.hp++;yield {heal:b.id,msg:b.name+'吃下炊饼，恢复1点体力'}}
   if(s==='强买'){
-   const give=!b.id||b.hp<=1||!b.hand.includes(5)
+   const give=!b.id||b.hp<=1||!b.hand.includes(5)&&this.spend(b,1)
    if(give&&(yield* this.pay(b,1,'强买 · 交一张手牌给镇关西，放弃则受到斩',()=>true,true,a.hand))){
     yield {msg:b.name+'交出一张牌'}
    }else{
@@ -518,7 +603,8 @@ class Match{
   if(s==='风雪夜'){a.marks-=2;yield* this.strike(a,b,1,false,true)}
   if(s==='毒酒')yield* this.penalty(b,'毒酒',a)
   if(s==='挑唆'){
-   if(b.weapon===57){
+   if(b.id&&this.hard&&!this.safeHit(b,t))yield* this.pay(b,1,'挑唆 · 交出一张手牌',()=>true,false,a.hand)
+   else if(b.weapon===57){
     if(yield* this.respond(b,'挑唆 · 攻击'+t.name,'交出一张手牌'))yield* this.strike(b,t,1,false,true)
     else yield* this.pay(b,1,'挑唆 · 交出一张牌',()=>true,false,a.hand)
    }else if(b.h===16&&(yield* this.pay(b,1,'挑唆 · 出斩或以武圣攻击'+t.name+'，放弃则交牌',c=>slashCard(b,c),true))){
@@ -545,7 +631,7 @@ class Match{
   let second
   if(c===49||c===50){
    let candidates=c===49?this.victims(b):this.targets(50).filter(p=>p!==b)
-   if(a.id)candidates=candidates.filter(p=>p!==a&&this.threat(a,p)>-8)
+   if(a.id)candidates=candidates.filter(p=>this.enemyTarget(a,p))
    second=yield* this.pick(a,c===49?'借刀杀人 · 让'+b.name+'攻击谁':'连环计 · 与'+b.name+'关联的另一人',candidates,true)
    if(!second)return
   }
@@ -560,7 +646,7 @@ class Match{
    if(a.h===16&&a.hand.length&&!this.used.has('横扫')){
     const list=this.targets(6).filter(q=>q!==b&&(!a.id||this.threat(a,q)>=0))
     const q=yield* this.pick(a,'横扫 · 选择第二个目标，须再弃一张手牌',list,true)
-    if(q&&(yield* this.pay(a,1,'横扫 · 选择弃牌',()=>true,true))){
+    if(q&&this.spend(a,1)&&(yield* this.pay(a,1,'横扫 · 选择弃牌',()=>true,true))){
      extra=q;this.used.add('横扫');this.observe(a,q)
      yield {msg:'关胜发动横扫，额外攻击'+q.name,from:a.id,to:q.id}
     }
@@ -569,11 +655,11 @@ class Match{
    const thunder=a.h===26&&!this.used.has('斩')&&a.hand.length>=2
    let pierce=a.weapon===34&&!this.used.has("斩");let n=this.power;this.slashes--;this.used.add('斩')
    if(this.wine){this.used.add('烈酒');this.wine=false}
-   if(thunder&&(!a.id||a.hand.filter(c=>this.value(a,c)<8).length>=2||b.hp===2)&&
+   if(thunder&&this.spend(a,2)&&(!a.id||a.hand.filter(c=>this.value(a,c)<8).length>=2||b.hp===2)&&
       (yield* this.pay(a,2,'霹雳 · 弃两张手牌，本次斩伤害加1',()=>true,true))){
     n++;yield {msg:'秦明发动霹雳，斩伤害加1',fx:'drum'}
    }
-   if(a.h===7&&!this.used.has('狂斧')&&(yield* this.pay(a,1,'狂斧 · 弃一张牌，伤害加1',()=>true,true))){this.used.add('狂斧');n++;yield {msg:'李逵发动狂斧'}}
+   if(a.h===7&&!this.used.has('狂斧')&&this.spend(a,1)&&(yield* this.pay(a,1,'狂斧 · 弃一张牌，伤害加1',()=>true,true))){this.used.add('狂斧');n++;yield {msg:'李逵发动狂斧'}}
    let hit=yield* this.strike(a,b,n,false,false,false,pierce)
    if(extra?.hp&&a.hp&&!this.over){
     yield {msg:'关胜横扫，结算对'+extra.name+'的斩',from:a.id,to:extra.id}
@@ -607,51 +693,143 @@ class Match{
    if(a.h===10&&key==='weapon'&&!this.used.has('双刀')){this.used.add('双刀');this.slashes++;yield {msg:'扈三娘发动双刀，可额外出一张斩'}}
   }
  }
+ // A low score is a better target. Only hand SIZE is public.
+ targetScore(a,p,c){
+  if(this.easy)return Math.random()
+  const support=gifts.includes(c)||heals.includes(c)
+  if(support)return this.threat(a,p)+(heals.includes(c)?p.hp:p.hand.length*.4)
+  let score=p.hp-this.threat(a,p)
+  if(!this.hard)return score+Math.random()*2+(c===10&&this.fireSlot(p)?1:0)-(c==='封禁'?p.hand.length:0)-(c===6&&a.h===29&&mounted(p)?2:0)
+  const slash=attacks.includes(c)
+  const pierce=a.h===24||a.weapon===34&&!this.used.has('斩')
+  const armored=!pierce&&p.guard!==this.round&&(p.armor===36||p.armor===13&&p.hand.length)
+  if(slash){
+   const damage=this.power+Number(a.h===29&&mounted(p))+Number(a.weapon===56&&!equipment(p).length&&!this.used.has('朴刀'+a.id))
+   score+=Math.min(4,p.hand.length)*.45+(armored?2:0)
+   if(p.hp<=damage-Number(!!armored))score-=3
+   if(p.link)score-=1.5
+  }
+  if(c===10){
+   if(!equipment(p).length)score-=p.hp===1?4:1
+   else if(p.armor&&equipment(p).length===1&&this.targets(6).includes(p)&&a.hand.includes(6))score-=2
+   else score++
+  }
+  if([31,'夜盗','拔柳','套索','收买'].includes(c)&&p.armor&&this.targets(6).includes(p))score-=3
+  if(['封禁',25,51,'蒙汗药'].includes(c))score-=Math.min(4,p.hand.length)*.5
+  if([30,26].includes(c)&&!p.hand.length)score-=2
+  return score
+ }
+ swapTarget(a){
+  return others(this,a).filter(p=>this.distance(a,p)>this.range&&!p.defMount&&this.safeHit(a,p))
+   .sort((x,y)=>this.targetScore(a,x,6)-this.targetScore(a,y,6))[0]
+ }
+ aiTargets(c){
+  const a=this.actor
+  let list=this.targets(c)
+  if(gifts.includes(c))return list.filter(p=>this.ally(a,p)&&p.hand.length<5)
+  if(heals.includes(c))return list.filter(p=>this.ally(a,p))
+  if(c==='呼风'){
+   const far=this.swapTarget(a)
+   if(!far)return []
+   const near=list.filter(p=>this.distance(a,p)===1).sort((x,y)=>this.targetScore(a,y,6)-this.targetScore(a,x,6))
+   return near.length&&this.targetScore(a,far,6)<this.targetScore(a,near[0],6)?[near[0]]:[]
+  }
+  // Multi-target skills must still have a valid second choice after the first is selected.
+  const damage=attacks.includes(c)||[10,26,30,32,49,'风雪夜','强买','征讨','挑唆'].includes(c)
+  const hostile=p=>this.hard&&damage?this.safeHit(a,p):this.enemyTarget(a,p)
+  list=list.filter(hostile)
+  if(c===49)list=list.filter(p=>this.victims(p).some(hostile))
+  if(c==='挑唆'&&this.hard)list=list.filter(p=>others(this,a).some(q=>q!==p&&hostile(q)))
+  if(c==='征讨'&&!this.hard)list=list.filter(p=>this.threat(a,p)>-1)
+  if((c===50||c==='征讨')&&list.length<2)return []
+  if(c===25)list=list.filter(p=>!p.noSlash)
+  if(c==='封禁')list=list.filter(p=>!p.ban)
+  if(c==='蒙汗药')list=list.filter(p=>!p.skipDraw)
+  return list
+ }
+ canAfford(a,c){
+  if(!this.hard)return true
+  const cost=skillCosts[c]||(c==='武圣'?1:c==='浑铁禅杖'?2:0)
+  if(!cost)return true
+  const filter=['毒酒','呼风','蒙汗药','陷害'].includes(c)?black:['武圣','回春'].includes(c)?red:()=>true
+  return this.spare(a,cost,filter)
+ }
+ readyToStrike(a,hand){
+  if(this.invalid(6)||!this.aiTargets(6).length)return false
+  if(hand.includes(6))return true
+  if(a.h===16&&this.spare(a,1,red,hand))return true
+  return a.weapon===57&&this.spare(a,2,()=>true,hand)
+ }
+ groupWorthwhile(a,c){
+  const live=this.alive
+  if(c===27){
+   if(!this.identity)return true
+   if(!this.hard)return a===this.leader||this.threat(a,this.leader)>0||this.leader.hp>2
+   return others(this,a).every(p=>this.safeHit(a,p))
+  }
+  if(c===53){
+   const wounded=live.filter(p=>p.hp<p.max)
+   if(!this.hard)return wounded.some(p=>this.ally(a,p))
+   return wounded.reduce((score,p)=>score+(this.ally(a,p)?1:-1)*(p.hp===1?3:1),0)>0
+  }
+  if(c===54&&this.hard){
+   const allies=live.filter(p=>this.ally(a,p)).length
+   return allies*2>=live.length||a.hp<=2&&a.hand.length<=2
+  }
+  return true
+ }
+ upgrade(a,c,slot){
+  if(slot==='weapon'&&a.h===10&&!this.used.has('双刀'))return true
+  if(!this.hard||a[slot]===c)return false
+  if(slot==='armor')return c===36
+  if(slot!=='weapon'||this.alive.length!==2)return false
+  const opponent=others(this,a)[0]
+  const distance=this.distance(a,opponent)
+  const rank=weapon=>{
+   if(range({...a,weapon})<distance)return 0
+   if(weapon===34&&opponent.armor)return 6
+   if(weapon===56&&!equipment(opponent).length)return 5
+   if(weapon===12||weapon===33)return 4
+   if(weapon===57||weapon===11&&distance===2)return 3
+   return 1
+  }
+  return rank(c)>rank(a.weapon)
+ }
  ai(){
-  let a=this.actor,h=a.hand
-  let options=[7,28,9,'回春','倾城','仗势','征讨',54,53,60,61,59,58,57,56,52,49,51,50,'飞檐','夜盗','传书','炊饼','强买',31,36,37,38,35,34,33,'霸市','风雪夜','套索','收买','燃志','毒酒','陷害',13,12,11,'拔柳','呼风',25,26,27,32,29,30,8,10,6,'武圣','浑铁禅杖','蒙汗药','挑唆','封禁','疏财','好客']
-  for(let c of options){
-   if(typeof c==='number'&&!h.includes(c)||this.invalid(c))continue
-   if(c===53&&!this.alive.some(p=>p.hp<p.max&&(p===a||this.threat(a,p)<-1)))continue
+  const a=this.actor,h=a.hand
+  const normal=[7,28,9,'回春','倾城','仗势','征讨',54,53,60,61,59,58,57,56,52,49,51,50,'飞檐','夜盗','传书','炊饼','强买',31,36,37,38,35,34,33,'霸市','风雪夜','套索','收买','燃志','毒酒','陷害',13,12,11,'拔柳','呼风',25,26,27,32,29,30,8,10,6,'武圣','浑铁禅杖','蒙汗药','挑唆','封禁','疏财','好客']
+  // Play the cards as dealt on easy. On hard, draw, equip, disarm, then commit to a strike.
+  const hard=[28,7,9,'飞檐',52,'夜盗',31,36,13,37,59,60,61,38,58,56,34,35,12,57,11,33,
+   '回春','炊饼','霸市','套索','收买','拔柳','呼风','燃志',50,32,10,26,'强买','风雪夜','征讨',
+   8,...attacks,49,30,51,25,'仗势','倾城','毒酒','陷害','蒙汗药','挑唆','封禁',27,53,54,29,'传书','疏财','好客']
+  const options=this.easy?[...new Set(h),'风雪夜','武圣','浑铁禅杖']:this.hard?(this.wine?[...attacks,...hard]:hard):normal
+  for(const c of options){
+   if(typeof c==='number'&&!h.includes(c)||this.invalid(c)||!this.canAfford(a,c))continue
+   if([27,53,54].includes(c)&&!this.groupWorthwhile(a,c))continue
+   const slot=slotOf(c)
+   if(slot&&a[slot]&&!this.upgrade(a,c,slot))continue
+   if(a.h===29&&slot==='armor'&&c!==36)continue
    if(c==='浑铁禅杖'&&h.length===2&&h.includes(7)&&a.hp<3)continue
-   const canStrike=h.some(k=>slashCard(a,k))||a.weapon===57&&h.length>=3
-   if(slotOf(c)&&a[slotOf(c)]&&c>=33||c===30&&!canStrike||c===29&&h.length<=2)continue
-   if(a.h===29&&slotOf(c)==='armor'&&!a.armor&&c!==36)continue
-   if(c===13&&a.armor||[11,12].includes(c)&&a.weapon&&!(a.h===10&&!this.used.has('双刀'))||c===8&&!canStrike)continue
-   if(c==='燃志'&&a.hp<=1||c==='陷害'&&!h.some(black)||c==='疏财'&&a.qi>=3||c==='呼风'&&this.range>1)continue
-   if(this.identity&&c===27&&this.threat(a,this.leader)<0&&a!==this.leader&&this.leader.hp<=2)continue
+   if(c===8&&!this.readyToStrike(a,h.filter((_,i)=>i!==h.indexOf(8))))continue
+   if(c===29&&(h.length<=2||this.hard&&!this.spare(a,1,k=>k!==29)))continue
+   if(c==='燃志'&&a.hp<=(this.hard?2:1)||c==='陷害'&&!h.some(black)||c==='疏财'&&a.qi>=3||c==='呼风'&&this.range>1)continue
    let b
    if(this.needs(c)){
-    let list=this.targets(c)
-    if(c===49)list=list.filter(p=>this.victims(p).some(q=>q!==a&&this.threat(a,q)>-8))
-    if(c===50){
-     list=list.filter(q=>q!==a&&this.threat(a,q)>-8)
-     if(list.length<2)continue
-    }
-    if(c==='呼风'){list=list.filter(x=>this.distance(a,x)===1).sort((x,y)=>y.hp-x.hp);if(!list.length||!others(this,a).some(x=>this.distance(a,x)>1&&x.hp<list[0].hp))continue;list=list.slice(0,1)}
-    if(c==='征讨'){
-     list=list.filter(p=>this.threat(a,p)>-1)
-     if(list.length<2)continue
-    }
-    if(c==='好客')list=list.filter(p=>this.threat(a,p)<-1&&p.hand.length<5)
-    if(c==='炊饼'||c==='回春'){
-     list=list.filter(p=>p===a||this.threat(a,p)<-1)
-     if(list.includes(a))list=[a]
-    }
-    if(this.identity&&c!=='呼风'&&c!=='炊饼'&&c!=='回春'){
-     const good=['好客','疏财','传书'].includes(c)
-     list=list.filter(p=>good?this.threat(a,p)<=0:this.threat(a,p)>-8)
+    let list=this.aiTargets(c)
+    if(c===30&&!h.some(k=>slashCard(a,k))&&!(a.weapon===57&&h.length>=3)){
+     if(!this.hard)continue
+     list=list.filter(p=>!p.hand.length)
     }
     if(!list.length)continue
-    b=list.map(p=>[p,(['疏财','传书','好客'].includes(c)?this.threat(a,p)+p.hand.length*.4:p.hp-this.threat(a,p))-(c===6&&a.h===29&&mounted(p)?2:0)+Math.random()*2+(c===10&&this.fireSlot(p)?1:0)-(c==='封禁'?p.hand.length:0)]).sort((a,b)=>a[1]-b[1])[0][0]
+    b=list.map(p=>[p,this.targetScore(a,p,c)]).sort((x,y)=>x[1]-y[1])[0][0]
    }
    return [typeof c==='string'?c:h.indexOf(c),b]
   }
  }
- *begin(){
+ *begin(opening=false){
   this.reset()
   const a=this.actor
-  yield {msg:a.name+' 的回合'+(this.banned?' · 计策已封禁':'')}
+  yield {msg:a.name+' 的回合'+(opening?' · 起手四张，'+(a.h===8?'运筹后摸两张':a.h===32?'富甲摸三张':'先手摸两张'):this.banned?' · 计策已封禁':'')}
   while(a.trap.length){
    let c=a.trap.pop();this.bin.push(c)
    yield {msg:'陷害翻出'+names[c]+(black(c)?' · 黑牌':' · 红牌无效')}
@@ -699,12 +877,7 @@ class Match{
     const q=this.order[(start+i)%this.order.length]
     if(!q.hand.includes(48)||!this.canRespond(q)||(!q.id&&ctx.mute))continue
     if(q.id){
-     if(q===a&&!cancelled)continue
-     const ally=q===b||this.threat(q,b)<-1||q===ctx.second
-     const enemy=this.threat(q,b)>1||!this.identity
-     const protect=helpful?enemy&&!ally:ally
-     if(cancelled?!(q===a||(helpful?ally:enemy&&!ally)):!protect)continue
-     if(!cancelled&&c===29&&q!==b)continue
+     if(!this.shouldCounter(q,a,c,b,ctx.second,cancelled,helpful))continue
     }else{
      const state=cancelled?'当前已抵消，再反制将恢复效果':'当前将生效，反制可抵消效果'
      const answer=yield {ask:a.name+' → '+b.name+' · '+names[c]+detail,
@@ -723,6 +896,28 @@ class Match{
   if(cancelled)yield {msg:names[c]+'对'+b.name+'已被抵消'}
   return cancelled
  }
+ shouldCounter(q,a,c,b,second,cancelled,helpful){
+  if(this.easy)return !cancelled&&!helpful&&q===b&&q!==a
+  const ally=this.ally(q,b)||q===second||!!(this.hard&&second&&this.ally(q,second))
+  const enemy=this.threat(q,b)>1||!this.identity
+  if(q===a&&!cancelled&&!(this.hard&&helpful&&enemy&&!ally))return false
+  if(!cancelled&&c===29&&q!==b)return false
+  if(this.hard){
+   const last=q.hand.filter(k=>k===48).length===1
+   if(last){
+    // Save a counter for a dangerous scheme, an ally in trouble or a finishing blow.
+    if(c===54||c===29||c===25&&b.hp>2&&this.alive.length>2)return false
+    if(this.alive.length===2&&b===q&&c===10&&equipment(q).length>1)return false
+    if(c===9&&q!==b&&b.hp>2)return false
+    if(c===27&&b===q&&q.hand.includes(6))return false
+    if(c===26&&b===q&&q.hand.includes(5))return false
+   }
+   if(helpful)return cancelled?ally:enemy&&!ally
+   if(cancelled)return !ally&&(q===a||enemy)
+   return ally
+  }
+  return cancelled?q===a||(helpful?ally:enemy&&!ally):helpful?enemy&&!ally:ally
+ }
  *stopped(a,c,b,ctx){
   if(yield* this.counter(a,c,b,ctx))return true
   return yield* this.blocked(b)
@@ -731,7 +926,7 @@ class Match{
   const t=ctx.second
   if(b&&(yield* this.stopped(a,c,b,ctx)))return
   if(c===49){
-   const ok=!b.id||this.threat(b,t)>-2
+   const ok=!b.id||(this.hard?this.safeHit(b,t):this.threat(b,t)>-2)
    if(ok&&(yield* this.respond(b,'借刀杀人 · 攻击'+t.name,'将武器交给'+a.name))){
     this.observe(b,t);yield {msg:b.name+'受借刀杀人驱使，攻击'+t.name,from:b.id,to:t.id}
     yield* this.strike(b,t,1)
